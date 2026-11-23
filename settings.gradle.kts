@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "ptrack-mobile"
 include(":shared")
+include(":app")

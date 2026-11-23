@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The launcher label only. Every user-facing string in the app itself comes from the shared
+  registry (AD-10, design §7): a literal in a composable is a defect (§8.22, §11 G7).
+  "PTrack" is the unlocalized wordmark — the one string that is identical in both locales (§2.1).
+-->
+<resources>
+    <string name="app_name" translatable="false">PTrack</string>
+</resources>

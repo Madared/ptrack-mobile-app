@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The two XML-only surfaces the platform insists on: the launcher icon (design §9) and the
+  window background before the first Compose frame. Their in-app counterparts live once, in
+  ui/theme/Color.kt (design §1.7, §8.24) — no Kotlin code reads these entries and no Compose
+  colour is declared here.
+-->
+<resources>
+    <color name="icon_field">#1F5D50</color>
+    <color name="icon_rules">#FFFFFF</color>
+    <color name="window_background">#F3F4F2</color>
+</resources>

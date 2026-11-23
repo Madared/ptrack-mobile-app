@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Platform window shell only. PtrackTheme owns every colour the user sees (design §1.6: dynamic
+  colour off), so this theme exists to stop the system flashing a default background before the
+  first frame; it carries no palette of its own.
+-->
+<resources>
+    <style name="Theme.PTrack" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

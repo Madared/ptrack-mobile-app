@@ -36,10 +36,11 @@ import net.ptrack.app.core.ui.theme.PtrackType
  *
  * A null or blank URL omits the row instead of rendering a dead tile (§8.19).
  *
- * Known gap: §3.12 also wants the node to end with "abre no navegador". That phrase is not a
- * key in the §7 vocabulary, and `:shared`'s registry is out of scope for this item, so the node
- * carries the localized label only — flagged for a follow-up registry key rather than written as
- * a literal in a composable (§8.22).
+ * One merged node: `contentDescription = "<label>, <a11y.ligacao.navegador>"` — the suffix
+ * comes from the §7.2 registry key, never a literal (§8.22), so TalkBack speaks the external
+ * destination. Compose ships no link role; `Role.Button` on the merged node is the
+ * platform-legal link expression (design §3.12 Rev 2). The `↗` glyph is decorative
+ * (`GlyphMark` clears its semantics, §6.9).
  *
  * @param url the record's `source_url` or `meta.attribution.source_url`, taken from data
  * @param labelKey registry key of the chrome label (`fonte.ligacao`, `sobre.privacidade.ligacao`)
@@ -50,13 +51,14 @@ fun SourceLink(url: String?, labelKey: String, modifier: Modifier = Modifier) {
     val tokens = LocalPtrackTokens.current
     val context = LocalContext.current
     val label = string(labelKey)
+    val suffix = string("a11y.ligacao.navegador")
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(PtrackSizes.BarraBusca)
             .border(PtrackSizes.Filete, tokens.regua, PtrackShape.RaioCampo)
             .clickable(role = Role.Button, onClick = { openExternally(context, target) })
-            .semantics(mergeDescendants = true) { contentDescription = label }
+            .semantics(mergeDescendants = true) { contentDescription = "$label, $suffix" }
             .padding(horizontal = PtrackSpacing.Esp4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(PtrackSpacing.Esp2),

@@ -93,13 +93,18 @@ with the last-updated date (NFR-2).
 
 ### (c) Clear non-affiliation disclaimer
 
-Displayed in the listing (full description) and in-app (About, FR-20/FR-24):
+Displayed in the listing (full description) and in-app (About, FR-20/FR-24).
+Single source: `design.md` §7.6 `sobre.naoafiliacao.corpo` is authoritative —
+quoted here byte-for-byte, never paraphrased (FR-24, NFR-6; design.md §9).
+<!-- Edit design.md §7.6 first, then re-sync this block. -->
 
-> PTrack is not a government or political entity and does not represent any
-> government or political party.
->
-> PTrack não é uma entidade governamental ou política e não representa qualquer
-> governo ou partido.
+**pt-PT:**
+
+> O PTrack é uma aplicação independente, de código aberto, sem qualquer ligação à Assembleia da República, a qualquer órgão de soberania, a qualquer partido político ou a qualquer grupo parlamentar. Não representa nem fala em nome de nenhuma destas entidades. Os dados são cópias de registos públicos e podem conter erros da fonte.
+
+**en:**
+
+> PTrack is an independent, open-source application with no connection to the Assembly of the Republic, to any sovereign body, to any political party or parliamentary group. It does not represent or speak for any of them. The data are copies of public records and may contain source errors.
 
 ## Privacy
 

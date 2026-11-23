@@ -14,8 +14,12 @@
 
 ### Quem é responsável
 
-PTrack é um projeto independente de reutilização de dados abertos. Não é uma
-entidade governamental ou política e não representa qualquer governo ou partido.
+PTrack é um projeto independente de reutilização de dados abertos.
+
+<!-- Aviso de não afiliação: design.md §7.6 `sobre.naoafiliacao.corpo` é a única
+fonte — copiado literalmente, nunca parafraseado (FR-24, NFR-6). -->
+O PTrack é uma aplicação independente, de código aberto, sem qualquer ligação à Assembleia da República, a qualquer órgão de soberania, a qualquer partido político ou a qualquer grupo parlamentar. Não representa nem fala em nome de nenhuma destas entidades. Os dados são cópias de registos públicos e podem conter erros da fonte.
+
 O responsável pelo tratamento dos dados pessoais no backend é a equipa de backend
 do projeto PTrack.
 
@@ -67,9 +71,13 @@ alguns destes direitos de acordo com o direito português aplicável.
 
 ### Who is responsible
 
-PTrack is an independent open-data reuse project. It is not a government or
-political entity and does not represent any government or political party. The
-controller for personal data processed by the backend is the PTrack backend team.
+PTrack is an independent open-data reuse project.
+
+<!-- Non-affiliation disclaimer: design.md §7.6 `sobre.naoafiliacao.corpo` is the
+single source — quoted verbatim, never paraphrased (FR-24, NFR-6). -->
+PTrack is an independent, open-source application with no connection to the Assembly of the Republic, to any sovereign body, to any political party or parliamentary group. It does not represent or speak for any of them. The data are copies of public records and may contain source errors.
+
+The controller for personal data processed by the backend is the PTrack backend team.
 
 ### What data we process
 

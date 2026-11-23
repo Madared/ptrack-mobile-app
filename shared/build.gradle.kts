@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
+    id("org.jetbrains.kotlin.plugin.serialization")
     id("com.android.library")
 }
 
@@ -19,6 +20,9 @@ kotlin {
 
     sourceSets {
         // commonMain needs no explicit kotlin-stdlib dependency (added by the Kotlin plugin)
+        commonMain.dependencies {
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+        }
         jvmTest.dependencies {
             implementation(kotlin("test"))
         }

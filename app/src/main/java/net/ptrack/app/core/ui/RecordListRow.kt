@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import net.ptrack.app.core.string
 import net.ptrack.app.core.ui.theme.LocalPtrackTokens
 import net.ptrack.app.core.ui.theme.PtrackMotion
 import net.ptrack.app.core.ui.theme.PtrackSizes
@@ -35,8 +36,10 @@ import net.ptrack.app.core.ui.theme.PtrackSpacing
  * page, because the record is a sequence, not a set of objects (§3.1, §11 A5). The alignment
  * grammar of §2 holds: record text left-aligned, numbers in the right rail.
  *
- * One merged accessibility node with `role = Role.Button` (§3.1, §11 H3): rows open a record and
- * carry no in-row action, so a chip inside a row is inert (§3.5).
+ * One merged accessibility node with `role = Role.Button` and `onClickLabel` from
+ * `a11y.registo.abrir` (§3.1 Rev 2, §11 H3): rows open a record and carry no in-row action,
+ * so a chip inside a row is inert (§3.5). Compose ships no link role; the announced
+ * double-tap action is the platform-legal substitute.
  *
  * @param statement the merged reading-order sentence a screen reader announces
  * @param onNavigate opens the record this row belongs to
@@ -59,7 +62,13 @@ fun RecordListRow(
             .fillMaxWidth()
             .heightIn(min = if (tall) PtrackSizes.LinhaRegistoLonga else PtrackSizes.LinhaRegisto)
             .background(PressedFill(tokens.selecao, pressed))
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onNavigate)
+            .clickable(
+                interactionSource = source,
+                indication = null,
+                onClickLabel = string("a11y.registo.abrir"),
+                role = Role.Button,
+                onClick = onNavigate,
+            )
             .semantics(mergeDescendants = true) {
                 contentDescription = statement
                 role = Role.Button

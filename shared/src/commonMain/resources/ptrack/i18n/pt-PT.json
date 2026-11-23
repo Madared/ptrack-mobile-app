@@ -26,6 +26,8 @@
   "legislatura.opcao.todas": "Todas as legislaturas",
   "legislatura.opcao.emcurso": "em curso",
   "a11y.legislatura.open": "Mostrar legislaturas",
+  "a11y.registo.abrir": "abrir o registo",
+  "a11y.ligacao.navegador": "abre no navegador",
   "authors.mais": "+%d mais",
   "votacao.lista_disclosure": "Lista nominal (%d)",
   "voto.favoravel": "Favorável",

@@ -26,6 +26,8 @@
   "legislatura.opcao.todas": "All legislatures",
   "legislatura.opcao.emcurso": "sitting",
   "a11y.legislatura.open": "Show legislatures",
+  "a11y.registo.abrir": "open the record",
+  "a11y.ligacao.navegador": "opens in the browser",
   "authors.mais": "+%d more",
   "votacao.lista_disclosure": "Named list (%d)",
   "voto.favoravel": "In favour",

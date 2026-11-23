@@ -1,0 +1,125 @@
+package net.ptrack.app.deputados.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import net.ptrack.app.core.LocalAppGraph
+import net.ptrack.app.core.RomanNumerals
+import net.ptrack.app.core.UiState
+import net.ptrack.app.core.rowsOrEmpty
+import net.ptrack.app.core.appViewModel
+import net.ptrack.app.core.string
+import net.ptrack.app.core.ui.DeputadoRow
+import net.ptrack.app.core.ui.FacetControl
+import net.ptrack.app.core.ui.FilterChipRow
+import net.ptrack.app.core.ui.FilterOption
+import net.ptrack.app.core.ui.ListStates
+import net.ptrack.app.core.ui.ListScaffold
+import net.ptrack.app.core.ui.PageCounter
+import net.ptrack.app.deputados.DeputadosViewModel
+
+/**
+ * design.md §2.3(1) — the Deputados ledger: name search into `?q=` (FR-33), a `partido_id` and
+ * a `legislatura_id` facet, ruled rows in server order, the page footer and the §3.8 state
+ * family. Home is Iniciativas; this is the second, lookup-shaped destination (§2.2).
+ *
+ * A row's mandate badge comes from the row's own `legislatura_id`, never from the active filter
+ * (§3.1, §11 C4), and the numeral is looked up from `/legislaturas` because AD-6 bars parsing
+ * the opaque id.
+ */
+@Composable
+fun DeputadosScreen(onOpenDeputado: (String) -> Unit) {
+    val graph = LocalAppGraph.current
+    val vm = appViewModel(KEY, graph) { g, saved -> DeputadosViewModel(g, saved) }
+    val state by vm.state.collectAsState()
+    val text by vm.searchText.collectAsState()
+    val parties by graph.catalogues.parties.collectAsState()
+    val legislatures by graph.catalogues.legislatures.collectAsState()
+    val selectedLegislature by graph.catalogues.selected.collectAsState()
+    val rows = state.rowsOrEmpty()
+
+    ListScaffold(
+        state = state,
+        rows = rows,
+        searchText = text,
+        onSearchChange = vm.search::onChange,
+        onSearchSubmit = vm.search::submit,
+        placeholderKey = "search.deputados.placeholder",
+        labelKey = "nav.deputados",
+        chips = {
+            FilterChipRow(
+                facets = facetControls(graph, vm, parties, legislatures, selectedLegislature),
+                active = vm.hasActiveFacet() || selectedLegislature != null,
+                onClear = {
+                    vm.clearFacets()
+                    graph.catalogues.select(null)
+                },
+            )
+        },
+        row = { item ->
+            DeputadoRow(
+                item = item,
+                legislatureNumber = graph.catalogues.number(item.legislaturaId),
+                onOpen = { onOpenDeputado(item.id) },
+            )
+        },
+        footer = { page -> PageCounter(page) },
+        panel = {
+            ListStates(
+                state = it,
+                query = vm.searchQuery,
+                emptyTitleKey = "vazio.deputados.titulo",
+                emptyBodyKey = "vazio.deputados.corpo",
+                onRetry = vm::retry,
+                onClearFilters = vm::clearFacets,
+                extraActions = listOf(string("vazio.deputados.acao_todas") to { graph.catalogues.select(null) }),
+            )
+        },
+        onLoadMore = vm::loadNext,
+        onRetry = vm::retry,
+    )
+}
+
+/**
+ * The two v0 facets, both data-driven: party from `/partidos`, legislature from
+ * `/legislaturas` (§8.7). The third chip the wireframe sketches — a constituency — appears only
+ * if `/meta` ever publishes one (§12.2), which is why nothing here is hard-coded.
+ */
+@Composable
+private fun facetControls(
+    graph: net.ptrack.app.core.AppGraph,
+    vm: DeputadosViewModel,
+    parties: List<net.ptrack.shared.model.Partido>,
+    legislatures: List<net.ptrack.shared.model.Legislatura>,
+    selectedLegislature: String?,
+): List<@Composable () -> Unit> {
+    val chips = mutableListOf<@Composable () -> Unit>()
+    if (parties.isNotEmpty() || vm.hasActiveFacet()) {
+        chips += {
+            FacetControl(
+                facetKey = "filter.partido",
+                titleKey = "filter.sheet.partido.title",
+                options = parties.map { FilterOption(value = it.id, label = it.acronym, detail = it.name) },
+                selected = vm.selectedPartido,
+                onPick = vm::selectPartido,
+                labelOf = { id -> parties.find { it.id == id }?.acronym },
+                enabled = parties.isNotEmpty(),
+            )
+        }
+    }
+    if (legislatures.isNotEmpty()) {
+        chips += {
+            FacetControl(
+                facetKey = "filter.legislatura",
+                titleKey = "legislatura.opcao.todas",
+                options = legislatures.map { FilterOption(value = it.id, label = RomanNumerals.of(it.number)) },
+                selected = selectedLegislature,
+                onPick = { graph.catalogues.select(it) },
+                labelOf = { id -> legislatures.find { it.id == id }?.let { RomanNumerals.of(it.number) } },
+            )
+        }
+    }
+    return chips
+}
+
+private const val KEY = "net.ptrack.app.deputados"

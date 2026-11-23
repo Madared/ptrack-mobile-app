@@ -41,6 +41,11 @@ kotlin {
 android {
     namespace = "net.ptrack.shared"
     compileSdk = 35
+    // The Android variant does not inherit commonMain resources; point the AGP main
+    // source set at them so the i18n JSONs ship inside the AAR (AD-10, one per locale).
+    sourceSets.getByName("main") {
+        resources.srcDir("src/commonMain/resources")
+    }
     defaultConfig {
         minSdk = 24
     }

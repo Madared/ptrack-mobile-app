@@ -19,12 +19,14 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import net.ptrack.app.core.string
 import net.ptrack.app.core.ui.theme.LocalPtrackTokens
+import net.ptrack.app.core.ui.theme.PtrackMotion
 import net.ptrack.app.core.ui.theme.PtrackShape
 import net.ptrack.app.core.ui.theme.PtrackSizes
 import net.ptrack.app.core.ui.theme.PtrackSpacing
@@ -70,7 +72,12 @@ fun FilterChip(
             .padding(horizontal = PtrackSpacing.Esp3),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PtrackSpacing.Esp1)) {
+        Row(
+            // §3.4 disabled state: catalogues not loaded yet means 40% alpha as well as no click.
+            modifier = Modifier.alpha(if (enabled) 1f else PtrackMotion.Dimmed),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PtrackSpacing.Esp1),
+        ) {
             if (selected != null) GlyphMark(Glyph.Check, tokens.selo, PtrackSizes.GlyphCampo)
             Text(text = string(facetKey), style = PtrackType.Etiqueta, color = if (selected == null) tokens.tintaSuave else tokens.tinta)
             Text(

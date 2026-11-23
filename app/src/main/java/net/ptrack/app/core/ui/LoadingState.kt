@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import net.ptrack.app.core.string
 import net.ptrack.app.core.ui.theme.LocalPtrackTokens
 import net.ptrack.app.core.ui.theme.PtrackMotion
 import net.ptrack.app.core.ui.theme.PtrackSizes
@@ -30,18 +29,18 @@ import net.ptrack.app.core.ui.theme.PtrackSpacing
  * line 2 at 34%, with one 1.2s alpha breath 100→62→100% — no shimmer gradient, no card, no
  * shadow (§11 E2).
  *
- * The block is decoration, so it is hidden from TalkBack behind a single loading announcement
- * (§6.7). Reduced motion renders it static (§5, §11 H5).
+ * The block is decoration: §6.7 requires the skeleton to be invisible to TalkBack, so the
+ * semantics are cleared outright rather than replaced by a loading sentence. Reduced motion
+ * renders it static (§5, §11 H5).
  */
 @Composable
 fun LoadingState(rowCount: Int = 6, modifier: Modifier = Modifier) {
     val tokens = LocalPtrackTokens.current
     val breath = breathAlpha(reduced = rememberReducedMotion())
-    val announcement = string("a11y.loading")
     Column(
         modifier = modifier
             .padding(PtrackSpacing.Esp4)
-            .clearAndSetSemantics { contentDescription = announcement },
+            .clearAndSetSemantics { },
         verticalArrangement = Arrangement.spacedBy(PtrackSpacing.Esp3),
     ) {
         repeat(rowCount) { SkeletonRow(breath, tokens.esqueleto) }

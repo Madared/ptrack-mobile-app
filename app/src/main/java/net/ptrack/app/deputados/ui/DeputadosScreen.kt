@@ -1,14 +1,19 @@
 package net.ptrack.app.deputados.ui
 
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.collectAsState
+import net.ptrack.app.core.AppGraph
 import net.ptrack.app.core.LocalAppGraph
 import net.ptrack.app.core.RomanNumerals
 import net.ptrack.app.core.UiState
 import net.ptrack.app.core.rowsOrEmpty
 import net.ptrack.app.core.appViewModel
 import net.ptrack.app.core.string
+import net.ptrack.app.navigation.ScreenFrame
+import net.ptrack.app.navigation.TopBarTitle
 import net.ptrack.app.core.ui.DeputadoRow
 import net.ptrack.app.core.ui.FacetControl
 import net.ptrack.app.core.ui.FilterChipRow
@@ -17,6 +22,9 @@ import net.ptrack.app.core.ui.ListStates
 import net.ptrack.app.core.ui.ListScaffold
 import net.ptrack.app.core.ui.PageCounter
 import net.ptrack.app.deputados.DeputadosViewModel
+import net.ptrack.shared.model.Deputado
+import net.ptrack.shared.model.Legislatura
+import net.ptrack.shared.model.Partido
 
 /**
  * design.md §2.3(1) — the Deputados ledger: name search into `?q=` (FR-33), a `partido_id` and
@@ -38,24 +46,17 @@ fun DeputadosScreen(onOpenDeputado: (String) -> Unit) {
     val selectedLegislature by graph.catalogues.selected.collectAsState()
     val rows = state.rowsOrEmpty()
 
+    ScreenFrame(TopBarTitle.chrome("screen.deputados.title", selector = true)) { padding ->
     ListScaffold(
+        modifier = Modifier.padding(padding),
         state = state,
         rows = rows,
         searchText = text,
         onSearchChange = vm.search::onChange,
         onSearchSubmit = vm.search::submit,
         placeholderKey = "search.deputados.placeholder",
-        labelKey = "nav.deputados",
-        chips = {
-            FilterChipRow(
-                facets = facetControls(graph, vm, parties, legislatures, selectedLegislature),
-                active = vm.hasActiveFacet() || selectedLegislature != null,
-                onClear = {
-                    vm.clearFacets()
-                    graph.catalogues.select(null)
-                },
-            )
-        },
+        labelKey = "screen.deputados.title",
+        chips = { Chips(vm, graph, parties, legislatures, selectedLegislature) },
         row = { item ->
             DeputadoRow(
                 item = item,
@@ -64,21 +65,45 @@ fun DeputadosScreen(onOpenDeputado: (String) -> Unit) {
             )
         },
         footer = { page -> PageCounter(page) },
-        panel = {
-            ListStates(
-                state = it,
-                query = vm.searchQuery,
-                emptyTitleKey = "vazio.deputados.titulo",
-                emptyBodyKey = "vazio.deputados.corpo",
-                clearLabelKey = "vazio.deputados.acao_limpar",
-                onRetry = vm::retry,
-                onClearFilters = vm::clearFacets,
-                extraActions = listOf(string("vazio.deputados.acao_todas") to { graph.catalogues.select(null) }),
-            )
-        },
+        panel = { Panel(it, vm, graph) },
         onRefresh = vm::refresh,
         onLoadMore = vm::loadNext,
         onRetry = vm::retry,
+    )
+    }
+}
+
+/** §3.8 panel family for this ledger, with the §7.5 copy that echoes the typed name. */
+@Composable
+private fun Panel(state: UiState<List<Deputado>>, vm: DeputadosViewModel, graph: AppGraph) {
+    ListStates(
+        state = state,
+        query = vm.searchQuery,
+        emptyTitleKey = "vazio.deputados.titulo",
+        emptyBodyKey = "vazio.deputados.corpo",
+        clearLabelKey = "vazio.deputados.acao_limpar",
+        onRetry = vm::retry,
+        onClearFilters = vm::clearFacets,
+        extraActions = listOf(string("vazio.deputados.acao_todas") to { graph.catalogues.select(null) }),
+    )
+}
+
+/** The §3.4 chip row: `Limpar` only with an active facet, and it never clears the text (D7). */
+@Composable
+private fun Chips(
+    vm: DeputadosViewModel,
+    graph: net.ptrack.app.core.AppGraph,
+    parties: List<Partido>,
+    legislatures: List<Legislatura>,
+    selectedLegislature: String?,
+) {
+    FilterChipRow(
+        facets = facetControls(graph, vm, parties, legislatures, selectedLegislature),
+        active = vm.hasActiveFacet() || selectedLegislature != null,
+        onClear = {
+            vm.clearFacets()
+            graph.catalogues.select(null)
+        },
     )
 }
 
@@ -89,10 +114,10 @@ fun DeputadosScreen(onOpenDeputado: (String) -> Unit) {
  */
 @Composable
 private fun facetControls(
-    graph: net.ptrack.app.core.AppGraph,
+    graph: AppGraph,
     vm: DeputadosViewModel,
-    parties: List<net.ptrack.shared.model.Partido>,
-    legislatures: List<net.ptrack.shared.model.Legislatura>,
+    parties: List<Partido>,
+    legislatures: List<Legislatura>,
     selectedLegislature: String?,
 ): List<@Composable () -> Unit> {
     val chips = mutableListOf<@Composable () -> Unit>()

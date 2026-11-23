@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.Modifier
 import net.ptrack.app.core.LocalAppGraph
 import net.ptrack.app.core.PtrackLinks
@@ -28,7 +30,7 @@ import net.ptrack.app.core.ui.LanguageSwitcher
 import net.ptrack.app.core.ui.RecordKind
 import net.ptrack.app.core.ui.RecordValue
 import net.ptrack.app.core.ui.SourceLink
-import net.ptrack.app.navigation.PtrackTopBar
+import net.ptrack.app.navigation.ScreenFrame
 import net.ptrack.app.navigation.TopBarTitle
 import net.ptrack.app.sobre.SobreViewModel
 import net.ptrack.shared.model.Attribution
@@ -44,8 +46,9 @@ import net.ptrack.shared.model.ServiceMeta
  * paraphrased, never generated, and never shortened to fit (FR-24). It is chrome, so Plex Sans
  * (§8.2).
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun SobreScreen() {
+fun SobreScreen(anchorToSource: Boolean = false) {
     val graph = LocalAppGraph.current
     val vm = appViewModel("sobre", graph) { g, _ -> SobreViewModel(g) }
     val meta by vm.meta.collectAsState()
@@ -55,10 +58,10 @@ fun SobreScreen() {
     // catalogue is read here, not assumed from a list screen (§2.3(5), §5.9).
     LaunchedEffect(Unit) { vm.refresh() }
 
-    Scaffold(topBar = { PtrackTopBar(TopBarTitle.chrome("screen.sobre.title")) }) { padding ->
+    ScreenFrame(TopBarTitle.chrome("screen.sobre.title")) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxWidth().verticalScroll(rememberScrollState())) {
             LanguageBlock(locale, vm::switchLocale)
-            SourceBlock(meta, attribution)
+            SourceBlock(meta, attribution, anchorToSource)
             DisclaimerBlock()
             PrivacyBlock(attribution)
         }
@@ -82,11 +85,15 @@ private fun LanguageBlock(locale: String, onSwitch: (String) -> Unit) {
  * While the service has not answered, the block shows the §3.8 loading state rather than a
  * plausible-looking date (§8.19).
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun SourceBlock(meta: ServiceMeta?, attribution: Attribution?) {
+private fun SourceBlock(meta: ServiceMeta?, attribution: Attribution?, anchorToSource: Boolean) {
     val source = attribution ?: meta?.attribution ?: return
     val locale = rememberLocale()
-    DetailSection(labelKey = "sobre.fonte.titulo") {
+    // §3.9: the attribution bar opens Sobre anchored here, on the source block.
+    val bringIntoView = remember { BringIntoViewRequester() }
+    LaunchedEffect(anchorToSource) { if (anchorToSource) bringIntoView.bringIntoView() }
+    DetailSection(labelKey = "sobre.fonte.titulo", modifier = Modifier.bringIntoViewRequester(bringIntoView)) {
         RecordValue(text = source.sourceName, kind = RecordKind.Meta)
         ChromeText(text = string("sobre.fonte.atualizado", RecordDate.formatFull(source.dataAsOf, locale)), kind = ChromeKind.Meta)
         ControlRule()

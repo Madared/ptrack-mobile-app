@@ -10,9 +10,11 @@ import net.ptrack.app.core.AppGraph
 import net.ptrack.app.core.LocalAppGraph
 import net.ptrack.app.core.RomanNumerals
 import net.ptrack.app.core.UiState
+import net.ptrack.app.navigation.ScreenFrame
+import net.ptrack.app.navigation.TopBarTitle
+import net.ptrack.app.core.string
 import net.ptrack.app.core.rowsOrEmpty
 import net.ptrack.app.core.appViewModel
-import net.ptrack.app.core.string
 import net.ptrack.app.core.ui.ChromeKind
 import net.ptrack.app.core.ui.ChromeText
 import net.ptrack.app.core.ui.FacetControl
@@ -24,6 +26,7 @@ import net.ptrack.app.core.ui.ListScaffold
 import net.ptrack.app.core.ui.PageCounter
 import net.ptrack.app.core.ui.theme.PtrackSpacing
 import net.ptrack.app.iniciativas.IniciativasViewModel
+import net.ptrack.shared.model.Iniciativa
 import net.ptrack.shared.model.IniciativaFilterValues
 
 /**
@@ -45,33 +48,39 @@ fun IniciativasScreen(onOpenIniciativa: (String) -> Unit) {
     val selectedLegislature by graph.catalogues.selected.collectAsState()
     val rows = state.rowsOrEmpty()
 
+    ScreenFrame(TopBarTitle.wordmark()) { padding ->
     ListScaffold(
+        modifier = Modifier.padding(padding),
         state = state,
         rows = rows,
         searchText = text,
         onSearchChange = vm.search::onChange,
         onSearchSubmit = vm.search::submit,
         placeholderKey = "search.iniciativas.placeholder",
-        labelKey = "nav.iniciativas",
+        labelKey = "screen.iniciativas.title",
         chips = { FilterArea(vm, catalogues, graph, selectedLegislature) },
         row = { item -> IniciativaRow(item = item, onOpen = { onOpenIniciativa(item.id) }) },
         footer = { page -> PageCounter(page) },
-        panel = {
-            ListStates(
-                state = it,
-                query = vm.searchQuery,
-                emptyTitleKey = "vazio.iniciativas.titulo",
-                emptyBodyKey = "vazio.iniciativas.corpo",
-                hintKey = "vazio.iniciativas.dica",
-                clearLabelKey = "filter.clear",
-                onRetry = vm::retry,
-                onClearFilters = vm::clearFacets,
-                extraActions = listOf(string("vazio.deputados.acao_todas") to { graph.catalogues.select(null) }),
-            )
-        },
+        panel = { Panel(it, vm, graph) },
         onRefresh = vm::refresh,
         onLoadMore = vm::loadNext,
         onRetry = vm::retry,
+    )
+    }
+}
+
+/** §3.8 panel family for this ledger, echoing the typed title or number (§11 E4). */
+@Composable
+private fun Panel(state: UiState<List<Iniciativa>>, vm: IniciativasViewModel, graph: AppGraph) {
+    ListStates(
+        state = state,
+        query = vm.searchQuery,
+        emptyTitleKey = "vazio.iniciativas.titulo",
+        emptyBodyKey = "vazio.iniciativas.corpo",
+        hintKey = "vazio.iniciativas.dica",
+        clearLabelKey = "filter.clear",
+        onRetry = vm::retry,
+        onClearFilters = vm::clearFacets,
     )
 }
 
@@ -99,11 +108,10 @@ private fun FilterArea(
                 },
             )
         } else {
-            ChromeText(
-                text = string("vazio.meta.corpo"),
-                kind = ChromeKind.Meta,
-                modifier = Modifier.padding(PtrackSpacing.Esp4),
-            )
+            Column(modifier = Modifier.padding(PtrackSpacing.Esp4)) {
+                ChromeText(text = string("vazio.meta.titulo"), kind = ChromeKind.PanelTitle)
+                ChromeText(text = string("vazio.meta.corpo"), kind = ChromeKind.Meta)
+            }
         }
     }
 }

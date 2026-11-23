@@ -2,7 +2,6 @@ package net.ptrack.app.deputados.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,6 +10,7 @@ import androidx.compose.ui.Modifier
 import net.ptrack.app.core.LocalAppGraph
 import net.ptrack.app.core.RecordTitles
 import net.ptrack.app.core.UiState
+import net.ptrack.app.core.errorOrNull
 import net.ptrack.app.core.recordOrNull
 import net.ptrack.app.core.appViewModel
 import net.ptrack.app.core.string
@@ -26,7 +26,7 @@ import net.ptrack.app.core.ui.RecordKind
 import net.ptrack.app.core.ui.SourceLink
 import net.ptrack.app.core.ui.theme.PtrackSpacing
 import net.ptrack.app.deputados.DeputadoDetailViewModel
-import net.ptrack.app.navigation.PtrackTopBar
+import net.ptrack.app.navigation.ScreenFrame
 import net.ptrack.app.navigation.TopBarTitle
 
 /**
@@ -49,31 +49,26 @@ fun DeputadoDetailScreen(id: String, onBack: () -> Unit, votesSection: @Composab
     LaunchedEffect(id) { vm.load(id) }
     val record = state.recordOrNull()
 
-    Scaffold(topBar = { PtrackTopBar(TopBarTitle.record(record?.let { RecordTitles.surname(it.name) }), onBack = onBack) }) { padding ->
+    ScreenFrame(TopBarTitle.record(record?.let { RecordTitles.surname(it.name) }), onBack = onBack) { padding ->
         Column(modifier = Modifier.padding(padding)) {
             when (state) {
                 is UiState.Loading -> LoadingState(rowCount = 3)
-
-                is UiState.Error -> ErrorPanel(
-                    state = state as UiState.Error,
-                    onRetry = vm::retry,
-                    secondary = string("nav.back") to onBack,
-                )
-
-                is UiState.Empty -> ChromeText(string("erro.corpo_404"), ChromeKind.Body, Modifier.padding(PtrackSpacing.Esp4))
-
-                is UiState.Success -> {
-                    DetailTitle(title = record?.name.orEmpty(), badges = { Badges(record, graph) })
-                    SourceLink(
-                        url = record?.sourceUrl,
-                        labelKey = "fonte.ligacao",
-                        modifier = Modifier.padding(horizontal = PtrackSpacing.Esp4),
-                    )
-                    votesSection(id)
+                is UiState.Error -> state.errorOrNull()?.let {
+                    ErrorPanel(state = it, onRetry = vm::retry, secondary = string("nav.back") to onBack)
                 }
+                is UiState.Empty -> ChromeText(string("erro.corpo_404"), ChromeKind.Body, Modifier.padding(PtrackSpacing.Esp4))
+                is UiState.Success -> record?.let { Record(it, graph, id, votesSection) }
             }
         }
     }
+}
+
+/** §2.3(2) content order: identity, the AR biography link, then the vote ledger as a slot. */
+@Composable
+private fun Record(record: net.ptrack.shared.model.Deputado, graph: net.ptrack.app.core.AppGraph, id: String, votesSection: @Composable (String) -> Unit) {
+    DetailTitle(title = record.name, badges = { Badges(record, graph) })
+    SourceLink(url = record.sourceUrl, labelKey = "fonte.ligacao", modifier = Modifier.padding(horizontal = PtrackSpacing.Esp4))
+    votesSection(id)
 }
 
 /** Identity rail: `PartyBadge` + `constituency` + the mandate badge from the record's own id. */

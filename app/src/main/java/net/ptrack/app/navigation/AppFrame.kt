@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
@@ -21,7 +24,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -72,30 +78,33 @@ fun PtrackApp() {
 private fun Frame(graph: AppGraph, stack: MutableState<List<Screen>>) {
     val tokens = LocalPtrackTokens.current
     val attribution by graph.attribution.current.collectAsState()
+    var anchored by rememberSaveable { mutableStateOf(false) }
     val current = stack.value.last()
     Scaffold(
         containerColor = tokens.papel,
         bottomBar = {
-            Column {
+            // §1.4 pins the bar heights; the system navigation inset is added beneath them so
+            // edge-to-edge never hides the attribution line or a destination label.
+            Column(modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)) {
                 ControlRule()
-                AttributionBar(attribution = attribution, onOpenSource = { stack.value = stack.value + Screen.Sobre })
+                AttributionBar(attribution = attribution, onOpenSource = { anchored = true; stack.value = stack.value + Screen.Sobre })
                 BottomBar(selected = current.tab, onSelect = { tab -> stack.value = listOf(tab) })
             }
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxWidth().padding(padding)) { Content(current, stack) }
+        Box(modifier = Modifier.fillMaxWidth().padding(padding)) { Content(current, stack, anchored) }
     }
 }
 
 /** The five routes; detail screens receive their vote ledger as a slot from the `votos` slice. */
 @Composable
-private fun Content(screen: Screen, stack: MutableState<List<Screen>>) {
+private fun Content(screen: Screen, stack: MutableState<List<Screen>>, anchoredToSource: Boolean) {
     val open: (Screen) -> Unit = { stack.value = stack.value + screen }
     val back: () -> Unit = { if (stack.value.size > 1) stack.value = stack.value.dropLast(1) }
     when (screen) {
         Screen.Iniciativas -> IniciativasScreen { open(Screen.IniciativaDetail(it)) }
         Screen.Deputados -> DeputadosScreen { open(Screen.DeputadoDetail(it)) }
-        Screen.Sobre -> SobreScreen()
+        Screen.Sobre -> SobreScreen(anchorToSource = anchoredToSource)
 
         is Screen.IniciativaDetail -> IniciativaDetailScreen(id = screen.id, onBack = back, rollCall = voteSlot(VoteSource.Iniciativa, open))
 

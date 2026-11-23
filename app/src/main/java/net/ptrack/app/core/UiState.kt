@@ -103,3 +103,6 @@ fun <T> UiState<List<T>>.rowsOrEmpty(): List<T> = (this as? UiState.Success)?.da
 
 /** The single record carried by a detail state, or null while it is loading or failing. */
 fun <T> UiState<T>.recordOrNull(): T? = (this as? UiState.Success)?.data
+
+/** The error branch of any state, or null — a delegated state property cannot smart-cast. */
+fun <T> UiState<T>.errorOrNull(): UiState.Error? = this as? UiState.Error

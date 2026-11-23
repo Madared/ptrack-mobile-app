@@ -2,7 +2,6 @@ package net.ptrack.app.iniciativas.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
@@ -16,6 +15,7 @@ import net.ptrack.app.core.LocalAppGraph
 import net.ptrack.app.core.RecordDate
 import net.ptrack.app.core.RecordTitles
 import net.ptrack.app.core.UiState
+import net.ptrack.app.core.errorOrNull
 import net.ptrack.app.core.recordOrNull
 import net.ptrack.app.core.appViewModel
 import net.ptrack.app.core.rememberLocale
@@ -37,7 +37,7 @@ import net.ptrack.app.core.ui.SourceLink
 import net.ptrack.app.core.ui.VoteBoard
 import net.ptrack.app.core.ui.theme.PtrackSpacing
 import net.ptrack.app.iniciativas.IniciativaDetailViewModel
-import net.ptrack.app.navigation.PtrackTopBar
+import net.ptrack.app.navigation.ScreenFrame
 import net.ptrack.app.navigation.TopBarTitle
 import net.ptrack.shared.model.Iniciativa
 import net.ptrack.shared.model.IniciativaDetail
@@ -64,18 +64,14 @@ fun IniciativaDetailScreen(id: String, onBack: () -> Unit, rollCall: @Composable
     val state by vm.state.collectAsState()
     LaunchedEffect(id) { vm.load(id) }
 
-    Scaffold(topBar = {
-        PtrackTopBar(TopBarTitle.record(state.recordOrNull()?.let { RecordTitles.initiativeNumber(it.iniciativa.title) }), onBack = onBack)
-    }) { padding ->
+    ScreenFrame(TopBarTitle.record(state.recordOrNull()?.let { RecordTitles.initiativeNumber(it.iniciativa.title) }), onBack = onBack) { padding ->
         Column(modifier = Modifier.padding(padding)) {
             when (state) {
                 is UiState.Loading -> LoadingState(rowCount = 4)
 
-                is UiState.Error -> ErrorPanel(
-                    state = state as UiState.Error,
-                    onRetry = vm::retry,
-                    secondary = string("nav.back") to onBack,
-                )
+                is UiState.Error -> state.errorOrNull()?.let {
+                    ErrorPanel(state = it, onRetry = vm::retry, secondary = string("nav.back") to onBack)
+                }
 
                 is UiState.Empty -> ChromeText(string("erro.corpo_404"), ChromeKind.Body, Modifier.padding(PtrackSpacing.Esp4))
 

@@ -1,6 +1,8 @@
 package net.ptrack.app.core.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import net.ptrack.app.core.Page
@@ -28,7 +30,10 @@ import net.ptrack.app.core.UiState
  * @param row one ledger row
  * @param footer the §3.10 page footer
  * @param panel the §3.8 panel for the Loading / Empty / Error branches
+ * @param onRefresh the standard M3 pull-to-refresh gesture: page 1 again, so a refreshed
+ *   `data_as_of` visibly advances the attribution bar (§5, §11 F6)
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T : Any> ListScaffold(
     state: UiState<List<T>>,
@@ -42,11 +47,14 @@ fun <T : Any> ListScaffold(
     row: @Composable (T) -> Unit,
     footer: @Composable (Page?) -> Unit,
     panel: @Composable (UiState<List<T>>) -> Unit,
+    onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
+    val refreshing = state is UiState.Loading && rows.isNotEmpty()
+    PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = modifier) {
+        Column {
         SearchField(
             value = androidx.compose.ui.text.input.TextFieldValue(searchText),
             onValueChange = { onSearchChange(it.text) },
@@ -65,5 +73,6 @@ fun <T : Any> ListScaffold(
             footer = footer,
             panel = { panel(it) },
         )
+        }
     }
 }

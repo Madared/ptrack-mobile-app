@@ -1,5 +1,6 @@
 package net.ptrack.app.core.ui
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -66,11 +67,10 @@ fun AttributionBar(
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PtrackSpacing.Esp2)) {
             Text(text = Strings.get("atribuicao.rotulo", locale), style = PtrackType.Legenda, color = tokens.tintaSuave)
-            Text(
-                text = RecordDate.format(attribution.dataAsOf, "data.formato", locale),
-                style = PtrackType.MetaTnum,
-                color = tokens.tinta,
-            )
+            // §5: freshness visibly refreshes — the value cross-fades when data_as_of advanced.
+            Crossfade(targetState = RecordDate.format(attribution.dataAsOf, "data.formato", locale), label = FreshnessLabel) { shown ->
+                Text(text = shown, style = PtrackType.MetaTnum, color = tokens.tinta)
+            }
         }
     }
 }
@@ -79,6 +79,8 @@ fun AttributionBar(
  * §3.9 semantics — `Fonte: Assembleia da República, dados de …`, assembled from
  * `atribuicao.fonte_prefix` + `atribuicao.rotulo` over the live values, never from a literal.
  */
+private const val FreshnessLabel = "attribution-freshness"
+
 private fun spoken(attribution: Attribution?, locale: String): String {
     if (attribution == null) return Strings.get("atribuicao.rotulo", locale)
     val source = Strings.format("atribuicao.fonte_prefix", locale, attribution.sourceName)

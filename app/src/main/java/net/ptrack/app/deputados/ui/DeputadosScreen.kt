@@ -70,11 +70,13 @@ fun DeputadosScreen(onOpenDeputado: (String) -> Unit) {
                 query = vm.searchQuery,
                 emptyTitleKey = "vazio.deputados.titulo",
                 emptyBodyKey = "vazio.deputados.corpo",
+                clearLabelKey = "vazio.deputados.acao_limpar",
                 onRetry = vm::retry,
                 onClearFilters = vm::clearFacets,
                 extraActions = listOf(string("vazio.deputados.acao_todas") to { graph.catalogues.select(null) }),
             )
         },
+        onRefresh = vm::refresh,
         onLoadMore = vm::loadNext,
         onRetry = vm::retry,
     )

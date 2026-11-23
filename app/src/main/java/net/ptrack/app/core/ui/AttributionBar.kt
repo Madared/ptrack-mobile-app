@@ -61,8 +61,7 @@ fun AttributionBar(
     ) {
         if (attribution == null) return@Row
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PtrackSpacing.Esp1)) {
-            // Record value: PT Serif, verbatim, untranslated in both locales (NFR-11).
-            Text(text = attribution.sourceName, style = PtrackType.Meta, color = tokens.tinta)
+            Text(text = attribution.sourceName, style = PtrackType.MetaRegisto, color = tokens.tinta)
             GlyphMark(Glyph.External, tokens.selo, PtrackSizes.GlyphAtribuicao)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PtrackSpacing.Esp2)) {

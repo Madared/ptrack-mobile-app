@@ -27,11 +27,9 @@ fun PageCounter(page: Page?, modifier: Modifier = Modifier) {
     val context = page ?: return
     val tokens = LocalPtrackTokens.current
     val results = if (context.items == 1) string("lista.resultados.unico") else string("lista.resultados", context.items)
-    val rail = when {
-        page.footer == Footer.End -> string("lista.fim")
-        !page.hasMore -> string("lista.fim")
-        else -> string("lista.pagina", page.number, page.total)
-    }
+    // §3.10: "Fim da lista" is the terminal answer to an out-of-range page (the contract
+    // returns 200 + `data: []`); an ordinary last page still shows its counter.
+    val rail = if (page.footer == Footer.End) string("lista.fim") else string("lista.pagina", page.number, page.total)
     Row(
         modifier = modifier.fillMaxWidth().padding(PtrackSpacing.Esp4),
         horizontalArrangement = Arrangement.SpaceBetween,

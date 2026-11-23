@@ -22,15 +22,19 @@ import net.ptrack.app.core.ui.theme.PtrackType
  * A `200` with `data: []` is an empty state, not an error (§8.18).
  *
  * @param titleKey registry key of the panel title
- * @param body already-resolved body line — the caller interpolates the user's own query, so
- *   the panel never invents copy
+ * @param bodyKey §7.5 body template that takes the user's own query — the echoed span stays
+ *   record-side (PT Serif inside the chrome sentence, §1.3 seam, §11 G3/G5)
+ * @param echo the query as typed; null renders [body] as a plain chrome line instead
+ * @param body a resolved body line for surfaces with no query to echo
  * @param hint optional §7.5 hint line, rendered under the body in `Meta`
  * @param actions labeled text actions; an empty list renders no action row
  */
 @Composable
 fun EmptyPanel(
     titleKey: String,
-    body: String,
+    bodyKey: String = titleKey,
+    echo: String? = null,
+    body: String? = null,
     hint: String? = null,
     actions: List<Pair<String, () -> Unit>> = emptyList(),
     modifier: Modifier = Modifier,
@@ -42,7 +46,10 @@ fun EmptyPanel(
         horizontalAlignment = Alignment.Start,
     ) {
         Text(text = string(titleKey), style = PtrackType.TituloEstado, color = tokens.tinta)
-        Text(text = body, style = PtrackType.CorpoUI, color = tokens.tintaSuave)
+        when {
+            echo != null -> RecordInSentence(key = bodyKey, record = echo, style = PtrackType.CorpoUI)
+            body != null -> Text(text = body, style = PtrackType.CorpoUI, color = tokens.tintaSuave)
+        }
         hint?.let { Text(text = it, style = PtrackType.Meta, color = tokens.tintaSuave) }
         PanelActions(actions)
     }

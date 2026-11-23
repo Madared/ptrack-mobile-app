@@ -47,30 +47,38 @@ fun DeputadosScreen(onOpenDeputado: (String) -> Unit) {
     val rows = state.rowsOrEmpty()
 
     ScreenFrame(TopBarTitle.chrome("screen.deputados.title", selector = true)) { padding ->
-    ListScaffold(
-        modifier = Modifier.padding(padding),
-        state = state,
-        rows = rows,
-        searchText = text,
-        onSearchChange = vm.search::onChange,
-        onSearchSubmit = vm.search::submit,
-        placeholderKey = "search.deputados.placeholder",
-        labelKey = "screen.deputados.title",
-        chips = { Chips(vm, graph, parties, legislatures, selectedLegislature) },
-        row = { item ->
-            DeputadoRow(
-                item = item,
-                legislatureNumber = graph.catalogues.number(item.legislaturaId),
-                onOpen = { onOpenDeputado(item.id) },
-            )
-        },
-        footer = { page -> PageCounter(page) },
-        panel = { Panel(it, vm, graph) },
-        onRefresh = vm::refresh,
-        onLoadMore = vm::loadNext,
-        onRetry = vm::retry,
-    )
+        ListScaffold(
+            modifier = Modifier.padding(padding),
+            state = state,
+            rows = rows,
+            searchText = text,
+            onSearchChange = vm.search::onChange,
+            onSearchSubmit = vm.search::submit,
+            placeholderKey = "search.deputados.placeholder",
+            labelKey = "screen.deputados.title",
+            chips = { Chips(vm, graph, parties, legislatures, selectedLegislature) },
+            row = { item -> Row(item, graph, onOpenDeputado) },
+            footer = { page -> PageCounter(page) },
+            panel = { Panel(it, vm, graph) },
+            onRefresh = vm::refresh,
+            onLoadMore = vm::loadNext,
+            onRetry = vm::retry,
+        )
     }
+}
+
+/**
+ * One mandate row. The badge numeral is resolved from the row's own `legislatura_id` through the
+ * `/legislaturas` catalogue — never from the active filter (§3.1, §11 C4) — and an id the
+ * catalogue does not know omits the badge instead of inventing one (§8.19).
+ */
+@Composable
+private fun Row(item: Deputado, graph: AppGraph, onOpenDeputado: (String) -> Unit) {
+    DeputadoRow(
+        item = item,
+        legislatureNumber = graph.catalogues.number(item.legislaturaId),
+        onOpen = { onOpenDeputado(item.id) },
+    )
 }
 
 /** §3.8 panel family for this ledger, with the §7.5 copy that echoes the typed name. */

@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import net.ptrack.app.core.RecordDate
 import net.ptrack.app.core.rememberLocale
 import net.ptrack.app.core.ui.theme.PtrackSpacing
+import net.ptrack.app.core.ui.theme.PtrackType
 import net.ptrack.shared.i18n.Strings
 import net.ptrack.shared.model.Deputado
 import net.ptrack.shared.model.Iniciativa
@@ -60,8 +61,24 @@ fun IniciativaRow(item: Iniciativa, onOpen: () -> Unit, modifier: Modifier = Mod
             RecordBadge(item.tipo)
             RecordBadge(item.estado)
         }
-        authors?.let { ChromeText(it, ChromeKind.Meta) }
+        if (item.authors.isNotEmpty()) AuthorsLine(item)
     }
+}
+
+/**
+ * §2.3(3) authors line: the record names sit in PT Serif and our `+%d mais` in chrome, so the
+ * two faces share the line — the §1.3 seam. An empty `authors` array omits the line (§3.1).
+ */
+@Composable
+private fun AuthorsLine(item: Iniciativa) {
+    val locale = rememberLocale()
+    val shown = item.authors.take(2).joinToString(", ") { "${it.name} (${it.partyAcronym})" }
+    val hidden = item.authors.size - 2
+    RecordListSentence(
+        records = shown,
+        tail = if (hidden > 0) Strings.format("authors.mais", locale, hidden) else "",
+        style = PtrackType.Meta,
+    )
 }
 
 /**

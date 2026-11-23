@@ -49,6 +49,8 @@ fun FilterChip(
     enabled: Boolean = true,
 ) {
     val tokens = LocalPtrackTokens.current
+    // A selected facet value is record content (serif); the `Todos` reset is our chrome word (§8.2).
+    val isRecord = selected != null
     val value = selected ?: string("filter.todos")
     val statement = string(facetKey) + ", " + value
     Box(
@@ -71,7 +73,11 @@ fun FilterChip(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PtrackSpacing.Esp1)) {
             if (selected != null) GlyphMark(Glyph.Check, tokens.selo, PtrackSizes.GlyphCampo)
             Text(text = string(facetKey), style = PtrackType.Etiqueta, color = if (selected == null) tokens.tintaSuave else tokens.tinta)
-            Text(text = value, style = PtrackType.EtiquetaRegisto, color = tokens.tinta)
+            Text(
+                text = value,
+                style = if (isRecord) PtrackType.EtiquetaRegisto else PtrackType.Etiqueta,
+                color = if (isRecord) tokens.tinta else tokens.tintaSuave,
+            )
             GlyphMark(Glyph.Selector, tokens.tintaSuave, PtrackSizes.GlyphCampo)
         }
     }
@@ -165,9 +171,15 @@ private fun SheetRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PtrackSpacing.Esp2)) {
             if (selected) GlyphMark(Glyph.Check, tokens.selo, PtrackSizes.GlyphCampo)
-            Text(text = label, style = PtrackType.EtiquetaRegisto, color = tokens.tinta)
+            // the `Todos` reset row (no value) is chrome; option values are record spans (§8.2)
+            Text(
+                text = label,
+                style = if (value == null) PtrackType.Etiqueta else PtrackType.EtiquetaRegisto,
+                color = if (value == null) tokens.tintaSuave else tokens.tinta,
+            )
         }
-        detail?.let { Text(text = it, style = PtrackType.Meta, color = tokens.tintaSuave) }
+        // a party's full `name` is a record span (§7.7), so it keeps the serif at Meta size (§1.3)
+        detail?.let { Text(text = it, style = PtrackType.MetaRegisto, color = tokens.tintaSuave) }
         HairlineRule()
     }
 }

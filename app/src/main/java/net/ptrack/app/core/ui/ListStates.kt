@@ -36,6 +36,8 @@ fun <T : Any> ListStates(
 
         is UiState.Empty -> EmptyPanel(
             titleKey = emptyTitleKey,
+            bodyKey = emptyBodyKey,
+            echo = query?.takeIf { it.isNotBlank() },
             body = string(emptyBodyKey, query.orEmpty()),
             hint = hintKey?.let { string(it) },
             actions = listOf(string(clearLabelKey) to onClearFilters) + extraActions,

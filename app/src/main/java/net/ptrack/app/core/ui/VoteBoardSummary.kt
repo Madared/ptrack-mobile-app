@@ -6,8 +6,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -109,12 +111,16 @@ private fun BoardBar(slots: List<Slot>, total: Int, progress: List<Animatable<Fl
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BoardLegend(slots: List<Slot>, progress: List<Animatable<Float, *>>, dark: Boolean) {
     val tokens = LocalPtrackTokens.current
-    Row(
+    // §6.4: at 130% font scale the five slots wrap 5 → 3 → 2 per line instead of clipping,
+    // which a single Row cannot do.
+    FlowRow(
         modifier = Modifier.fillMaxWidth().padding(top = PtrackSpacing.Esp2),
         horizontalArrangement = Arrangement.spacedBy(PtrackSpacing.Esp3),
+        verticalArrangement = Arrangement.spacedBy(PtrackSpacing.Esp2),
     ) {
         slots.forEachIndexed { index, (style, count) ->
             Column(verticalArrangement = Arrangement.spacedBy(PtrackSpacing.Esp1)) {

@@ -1,0 +1,178 @@
+package net.ptrack.app.navigation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import net.ptrack.app.core.AppGraph
+import net.ptrack.app.core.AppGraphProvider
+import net.ptrack.app.core.LocalAppGraph
+import net.ptrack.app.core.string
+import net.ptrack.app.core.ui.AttributionBar
+import net.ptrack.app.core.ui.ControlRule
+import net.ptrack.app.core.ui.theme.LocalPtrackTokens
+import net.ptrack.app.core.ui.theme.PtrackSizes
+import net.ptrack.app.core.ui.theme.PtrackType
+import net.ptrack.app.deputados.ui.DeputadoDetailScreen
+import net.ptrack.app.deputados.ui.DeputadosScreen
+import net.ptrack.app.iniciativas.ui.IniciativaDetailScreen
+import net.ptrack.app.iniciativas.ui.IniciativasScreen
+import net.ptrack.app.sobre.ui.SobreScreen
+import net.ptrack.app.votos.VoteSource
+import net.ptrack.app.votos.ui.VotesSection
+
+/**
+ * The app-wide frame (design §2, §2.2): fixed order top-to-bottom — screen, the 40dp
+ * `BarraAtribuicao`, the 80dp `NavBar` — with the composition root and the string registry
+ * provided to everything beneath.
+ *
+ * Home is Iniciativas because the API orders that endpoint most-recent-activity first (contract
+ * §5.6): the freshest truth about the parliament is what is being voted on now. Deputados is the
+ * second, lookup-shaped destination, Sobre the third (§2.2). The back stack and the selected tab
+ * are `rememberSaveable`, so they survive process death and return-to-foreground (§11 C1), and
+ * the attribution bar is present on all five screens (FR-23, §11 F1).
+ */
+@Composable
+fun PtrackApp() {
+    AppGraphProvider {
+        val stack = rememberSaveable(saver = StackSaver) { mutableStateOf(listOf<Screen>(Screen.Iniciativas)) }
+        Frame(LocalAppGraph.current, stack)
+    }
+}
+
+@Composable
+private fun Frame(graph: AppGraph, stack: MutableState<List<Screen>>) {
+    val tokens = LocalPtrackTokens.current
+    val attribution by graph.attribution.current.collectAsState()
+    val current = stack.value.last()
+    Scaffold(
+        containerColor = tokens.papel,
+        bottomBar = {
+            Column {
+                ControlRule()
+                AttributionBar(attribution = attribution, onOpenSource = { stack.value = stack.value + Screen.Sobre })
+                BottomBar(selected = current.tab, onSelect = { tab -> stack.value = listOf(tab) })
+            }
+        },
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxWidth().padding(padding)) { Content(current, stack) }
+    }
+}
+
+/** The five routes; detail screens receive their vote ledger as a slot from the `votos` slice. */
+@Composable
+private fun Content(screen: Screen, stack: MutableState<List<Screen>>) {
+    val open: (Screen) -> Unit = { stack.value = stack.value + screen }
+    val back: () -> Unit = { if (stack.value.size > 1) stack.value = stack.value.dropLast(1) }
+    when (screen) {
+        Screen.Iniciativas -> IniciativasScreen { open(Screen.IniciativaDetail(it)) }
+        Screen.Deputados -> DeputadosScreen { open(Screen.DeputadoDetail(it)) }
+        Screen.Sobre -> SobreScreen()
+
+        is Screen.IniciativaDetail -> IniciativaDetailScreen(id = screen.id, onBack = back, rollCall = voteSlot(VoteSource.Iniciativa, open))
+
+        is Screen.DeputadoDetail -> DeputadoDetailScreen(id = screen.id, onBack = back, votesSection = voteSlot(VoteSource.Deputado, open))
+    }
+}
+
+/**
+ * §2.2 nav bar: three destinations in the normative order, active = `VerdeSelo` icon+label with
+ * a 2dp top indicator, inactive = `TintaSuave`. Tabs swap content without animation (§5) — the
+ * indicator is the only motion here.
+ */
+@Composable
+private fun BottomBar(selected: Screen, onSelect: (Screen) -> Unit) {
+    val destinations = listOf(Screen.Iniciativas to "nav.iniciativas", Screen.Deputados to "nav.deputados", Screen.Sobre to "nav.sobre")
+    Row(modifier = Modifier.fillMaxWidth().height(PtrackSizes.NavBar)) {
+        destinations.forEach { (screen, labelKey) ->
+            Destination(labelKey = labelKey, screen = screen, isSelected = screen == selected, onSelect = onSelect, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun Destination(
+    labelKey: String,
+    screen: Screen,
+    isSelected: Boolean,
+    onSelect: (Screen) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalPtrackTokens.current
+    val label = string(labelKey)
+    val ink = if (isSelected) tokens.selo else tokens.tintaSuave
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable { onSelect(screen) }
+            .semantics {
+                role = Role.Tab
+                selected = isSelected
+                contentDescription = label
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        if (isSelected) {
+            Box(modifier = Modifier.size(width = PtrackSizes.AlvoToque, height = PtrackSizes.FileteGrosso).background(tokens.selo))
+        }
+        Icon(imageVector = iconOf(screen), contentDescription = null, tint = ink, modifier = Modifier.size(PtrackSizes.GlyphCampo))
+        Text(text = label, style = PtrackType.Etiqueta, color = ink)
+    }
+}
+
+/** §7.1 labels are the announcement; the icons are Material Symbols, decoration only (§6.9). */
+private fun iconOf(screen: Screen): ImageVector = when (screen) {
+    Screen.Iniciativas, is Screen.IniciativaDetail -> Icons.Filled.List
+    Screen.Deputados, is Screen.DeputadoDetail -> Icons.Filled.Person
+    Screen.Sobre -> Icons.Filled.Info
+}
+
+/**
+ * Where the `votos` slice is mounted: the composition point wires it into a detail screen as a
+ * slot, so neither the `deputados` nor the `iniciativas` slice imports it and it imports neither
+ * of them (STYLE §2 arrows). A history row opens the iniciativa voted on; a roll-call row opens
+ * the deputado who voted (§11 C6/C7).
+ */
+@Composable
+private fun voteSlot(source: VoteSource, open: (Screen) -> Unit): @Composable (String) -> Unit {
+    val labelKey = if (source == VoteSource.Deputado) "screen.deputado.votos" else "screen.iniciativa.votacao"
+    val onRecord: (String) -> Unit = { id ->
+        open(if (source == VoteSource.Deputado) Screen.IniciativaDetail(id) else Screen.DeputadoDetail(id))
+    }
+    val section: @Composable (String) -> Unit = { id -> VotesSection(id, source, onRecord, labelKey) }
+    return section
+}
+/** Keeps the back stack and the selected tab across process death (§2.2, §11 C1). */
+private val StackSaver = listSaver<MutableState<List<Screen>>, String>(
+    save = { state -> state.value.map { screen -> Screen.encode(screen) } },
+    restore = { raw -> mutableStateOf(raw.mapNotNull { value -> Screen.decode(value) }.ifEmpty { listOf(Screen.Iniciativas) }) },
+)

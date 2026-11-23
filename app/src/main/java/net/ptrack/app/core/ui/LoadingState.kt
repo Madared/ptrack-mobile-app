@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import net.ptrack.app.core.ui.theme.LocalPtrackTokens
 import net.ptrack.app.core.ui.theme.PtrackMotion
 import net.ptrack.app.core.ui.theme.PtrackSizes

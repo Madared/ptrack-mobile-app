@@ -41,9 +41,6 @@ fun DeputadosScreen(onOpenDeputado: (String) -> Unit) {
     val vm = appViewModel(KEY, graph) { g, saved -> DeputadosViewModel(g, saved) }
     val state by vm.state.collectAsState()
     val text by vm.searchText.collectAsState()
-    val parties by graph.catalogues.parties.collectAsState()
-    val legislatures by graph.catalogues.legislatures.collectAsState()
-    val selectedLegislature by graph.catalogues.selected.collectAsState()
     val rows = state.rowsOrEmpty()
 
     ScreenFrame(TopBarTitle.chrome("screen.deputados.title", selector = true)) { padding ->
@@ -56,7 +53,7 @@ fun DeputadosScreen(onOpenDeputado: (String) -> Unit) {
             onSearchSubmit = vm.search::submit,
             placeholderKey = "search.deputados.placeholder",
             labelKey = "screen.deputados.title",
-            chips = { Chips(vm, graph, parties, legislatures, selectedLegislature) },
+            chips = { Chips(vm, graph) },
             row = { item -> Row(item, graph, onOpenDeputado) },
             footer = { page -> PageCounter(page) },
             transitionKey = vm.appliedQueryKey,
@@ -99,13 +96,12 @@ private fun Panel(state: UiState<List<Deputado>>, vm: DeputadosViewModel, graph:
 
 /** The §3.4 chip row: `Limpar` only with an active facet, and it never clears the text (D7). */
 @Composable
-private fun Chips(
-    vm: DeputadosViewModel,
-    graph: net.ptrack.app.core.AppGraph,
-    parties: List<Partido>,
-    legislatures: List<Legislatura>,
-    selectedLegislature: String?,
-) {
+private fun Chips(vm: DeputadosViewModel, graph: AppGraph) {
+    // The catalogues are only needed by the chips, so they are collected here, not hoisted to
+    // the screen (keeps the screen function inside the 30-line limit and out of the wiring).
+    val parties by graph.catalogues.parties.collectAsState()
+    val legislatures by graph.catalogues.legislatures.collectAsState()
+    val selectedLegislature by graph.catalogues.selected.collectAsState()
     FilterChipRow(
         facets = facetControls(graph, vm, parties, legislatures, selectedLegislature),
         active = vm.hasActiveFacet() || selectedLegislature != null,

@@ -1,28 +1,5 @@
 package net.ptrack.app.navigation
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
@@ -32,34 +9,34 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.roundToInt
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import net.ptrack.app.core.AppGraph
 import net.ptrack.app.core.AppGraphProvider
 import net.ptrack.app.core.LocalAppGraph
-import net.ptrack.app.core.ui.motionDuration
-import net.ptrack.app.core.string
 import net.ptrack.app.core.ui.AttributionBar
 import net.ptrack.app.core.ui.ControlRule
+import net.ptrack.app.core.ui.motionDuration
 import net.ptrack.app.core.ui.theme.LocalPtrackTokens
-import net.ptrack.app.core.ui.theme.PtrackSizes
 import net.ptrack.app.core.ui.theme.PtrackMotion
-import net.ptrack.app.core.ui.theme.PtrackType
+import net.ptrack.app.core.ui.theme.PtrackSizes
 import net.ptrack.app.deputados.ui.DeputadoDetailScreen
 import net.ptrack.app.deputados.ui.DeputadosScreen
 import net.ptrack.app.iniciativas.ui.IniciativaDetailScreen
@@ -90,23 +67,19 @@ fun PtrackApp() {
 @Composable
 private fun Frame(graph: AppGraph, stack: MutableState<List<Screen>>) {
     val tokens = LocalPtrackTokens.current
-    val attribution by graph.attribution.current.collectAsState()
     var anchored by rememberSaveable { mutableStateOf(false) }
     // §5 durations, resolved outside the transition spec (which is not a composable scope).
     val medium = motionDuration(PtrackMotion.Medium)
     val short = motionDuration(PtrackMotion.Short)
     val offsetPx = with(LocalDensity.current) { PtrackSizes.TransitionOffset.toPx() }.roundToInt()
     val current = stack.value.last()
+    val attribution by graph.attribution.current.collectAsState()
     Scaffold(
         containerColor = tokens.papel,
         bottomBar = {
             // §1.4 pins the bar heights; the system navigation inset is added beneath them so
             // edge-to-edge never hides the attribution line or a destination label.
-            Column(modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)) {
-                ControlRule()
-                AttributionBar(attribution = attribution, onOpenSource = { anchored = true; stack.value = stack.value + Screen.Sobre })
-                BottomBar(selected = current.tab, onSelect = { tab -> stack.value = listOf(tab) })
-            }
+            LegalAndNav(attribution, current.tab, anchored, { anchored = true; stack.value = stack.value + Screen.Sobre }, stack)
         },
     ) { padding ->
         Box(modifier = Modifier.fillMaxWidth().padding(padding)) {
@@ -118,6 +91,26 @@ private fun Frame(graph: AppGraph, stack: MutableState<List<Screen>>) {
                 Content(screen, stack, anchored)
             }
         }
+    }
+}
+
+/**
+ * The two persistent bars of the frame: the 40dp attribution line over the 80dp nav bar, both
+ * above the system navigation inset (§2.2). The bar is the only element that survives an error
+ * state, so it lives here rather than in any screen (§3.9, §11 F1/F4).
+ */
+@Composable
+private fun LegalAndNav(
+    attribution: net.ptrack.shared.model.Attribution?,
+    tab: Screen,
+    anchored: Boolean,
+    onOpenSource: () -> Unit,
+    stack: MutableState<List<Screen>>,
+) {
+    Column(modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)) {
+        ControlRule()
+        AttributionBar(attribution = attribution, onOpenSource = onOpenSource)
+        BottomBar(selected = tab, onSelect = { target -> stack.value = listOf(target) })
     }
 }
 
@@ -166,60 +159,6 @@ private fun Content(screen: Screen, stack: MutableState<List<Screen>>, anchoredT
 
         is Screen.DeputadoDetail -> DeputadoDetailScreen(id = screen.id, onBack = back, votesSection = voteSlot(VoteSource.Deputado, open))
     }
-}
-
-/**
- * §2.2 nav bar: three destinations in the normative order, active = `VerdeSelo` icon+label with
- * a 2dp top indicator, inactive = `TintaSuave`. Tabs swap content without animation (§5) — the
- * indicator is the only motion here.
- */
-@Composable
-private fun BottomBar(selected: Screen, onSelect: (Screen) -> Unit) {
-    val destinations = listOf(Screen.Iniciativas to "nav.iniciativas", Screen.Deputados to "nav.deputados", Screen.Sobre to "nav.sobre")
-    Row(modifier = Modifier.fillMaxWidth().height(PtrackSizes.NavBar)) {
-        destinations.forEach { (screen, labelKey) ->
-            Destination(labelKey = labelKey, screen = screen, isSelected = screen == selected, onSelect = onSelect, modifier = Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
-private fun Destination(
-    labelKey: String,
-    screen: Screen,
-    isSelected: Boolean,
-    onSelect: (Screen) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val tokens = LocalPtrackTokens.current
-    val label = string(labelKey)
-    val ink = if (isSelected) tokens.selo else tokens.tintaSuave
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable { onSelect(screen) }
-            .semantics {
-                role = Role.Tab
-                selected = isSelected
-                contentDescription = label
-            },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        if (isSelected) {
-            // §2.2: the active mark is a 2dp bar over the destination, not a pill fill.
-            Box(modifier = Modifier.size(width = PtrackSizes.IndicatorWidth, height = PtrackSizes.FileteGrosso).background(tokens.selo))
-        }
-        Icon(imageVector = iconOf(screen), contentDescription = null, tint = ink, modifier = Modifier.size(PtrackSizes.GlyphCampo))
-        Text(text = label, style = PtrackType.Etiqueta, color = ink)
-    }
-}
-
-/** §7.1 labels are the announcement; the icons are Material Symbols, decoration only (§6.9). */
-private fun iconOf(screen: Screen): ImageVector = when (screen) {
-    Screen.Iniciativas, is Screen.IniciativaDetail -> Icons.Filled.List
-    Screen.Deputados, is Screen.DeputadoDetail -> Icons.Filled.Person
-    Screen.Sobre -> Icons.Filled.Info
 }
 
 /**

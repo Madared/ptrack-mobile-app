@@ -21,7 +21,7 @@ class QueryParamsTest {
     @Test
     fun `page_size beyond the max of 100 passes through — server 400 is canonical`() {
         // Documented choice (STYLE/spec §3): no client-side clamp; the 400 invalid_parameter
-        // is asserted end-to-end in PtrackApiMockTest.
+        // is asserted end-to-end in MockContractRulesTest.
         assertEquals("101", queryOf(QueryParams(pageSize = 101))["page_size"])
         assertEquals("1000", queryOf(QueryParams(pageSize = 1000))["page_size"])
         assertEquals(100, QueryParams.MAX_PAGE_SIZE)

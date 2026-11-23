@@ -11,7 +11,7 @@ import io.ktor.http.URLBuilder
  * **`page_size` above [MAX_PAGE_SIZE] is passed through, not clamped** — the deliberate
  * choice: the server's `400 invalid_parameter` (FR-3, §2) is the contract-canonical answer,
  * and a client-side clamp would silently hide caller bugs. Verified by
- * `QueryParamsTest`/`PtrackApiMockTest`.
+ * `QueryParamsTest` and `MockContractRulesTest`.
  */
 data class QueryParams(
     val page: Int = DEFAULT_PAGE,

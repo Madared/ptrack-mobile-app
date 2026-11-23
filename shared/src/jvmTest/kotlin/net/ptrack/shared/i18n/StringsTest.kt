@@ -23,8 +23,8 @@ class StringsTest {
         repository.switchLocale("en")
         assertEquals("en", repository.locale.value)
         assertEquals("About", repository.get("nav.sobre"))
-        assertEquals("Constituency", repository.get("detail.circulo"))
-        assertEquals("Abstention", repository.get("vote.abstention"))
+        assertEquals("No deputies found", repository.get("vazio.deputados.titulo"))
+        assertEquals("Abstention", repository.get("voto.abstencao"))
     }
 
     @Test
@@ -73,22 +73,44 @@ class StringsTest {
     }
 
     @Test
-    fun `pt-PT carries every seed key category (NFR-11 chrome only)`() {
+    fun `format substitutes positional placeholders in template order`() {
+        assertEquals("Página 3 de 12", Strings.format("lista.pagina", "pt-PT", 3, 12))
+        assertEquals("Page 3 of 12", Strings.format("lista.pagina", "en", 3, 12))
+        assertEquals("Dados de 10/03/2026", Strings.format("sobre.fonte.atualizado", "pt-PT", "10/03/2026"))
+        assertEquals("Fonte: Assembleia da República", Strings.format("atribuicao.fonte_prefix", "pt-PT", "Assembleia da República"))
+    }
+
+    @Test
+    fun `pt-PT carries the design section 7 key vocabulary (NFR-11 chrome only)`() {
         val pt = Strings.translations("pt-PT")
         val seeds = listOf(
-            "nav.deputados", "nav.iniciativas", "nav.sobre",
-            "deputados.list.search_hint", "iniciativas.list.search_hint",
-            "deputados.list.empty", "iniciativas.list.empty",
-            "common.filters", "common.legislature", "common.page_of", "common.load_more",
-            "common.retry", "common.loading",
-            "detail.partido", "detail.circulo", "detail.tipo", "detail.estado",
-            "detail.autores", "detail.eventos", "detail.resumo_votos", "detail.voto",
-            "detail.data", "detail.fonte",
-            "vote.favorable", "vote.against", "vote.abstention", "vote.absent", "vote.other",
-            "footer.attribution",
-            "about.disclaimer", "about.privacy_notice", "about.data_updated",
+            "app.name", "nav.deputados", "nav.iniciativas", "nav.sobre", "nav.back",
+            "screen.deputados.title", "screen.iniciativas.title", "screen.sobre.title",
+            "screen.deputado.votos", "screen.iniciativa.eventos", "screen.iniciativa.autores",
+            "search.deputados.placeholder", "search.iniciativas.placeholder", "search.clear",
+            "filter.partido", "filter.legislatura", "filter.tipo", "filter.estado",
+            "filter.todos", "filter.clear", "filter.sheet.partido.title",
+            "legislatura.opcao.todas", "a11y.legislatura.open", "authors.mais",
+            "votacao.lista_disclosure",
+            "voto.favoravel", "voto.contra", "voto.abstencao", "voto.ausente", "voto.outro",
+            "voto.total", "voto.votantes", "voto.votantes_vs_cadeira",
+            "lista.resultados", "lista.resultados.unico", "lista.pagina", "lista.fim",
+            "mandato.etiqueta", "data.formato", "data.formato_longo", "data.utc",
+            "vazio.deputados.titulo", "vazio.deputados.corpo", "vazio.iniciativas.titulo",
+            "vazio.listafiltrada.titulo", "vazio.deputados.votos", "vazio.iniciativa.votos",
+            "vazio.meta.titulo", "vazio.meta.corpo",
+            "erro.titulo", "erro.tentar", "erro.titulo_404", "erro.corpo_503",
+            "erro.titulo_offline", "erro.codigo_offline", "erro.detalhe", "erro.mensagem_servico",
+            "a11y.error.ler", "a11y.loading",
+            "sobre.fonte.titulo", "sobre.fonte.atualizado", "sobre.naoafiliacao.titulo",
+            "sobre.naoafiliacao.corpo", "sobre.privacidade.titulo", "sobre.privacidade.corpo",
+            "sobre.privacidade.ligacao", "sobre.atribuicao.ligacao", "sobre.legal.ligacao",
+            "sobre.idioma.titulo", "sobre.idioma.nota",
+            "atribuicao.fonte_prefix", "atribuicao.rotulo", "fonte.ligacao",
         )
         val missing = seeds - pt.keys
         assertTrue(missing.isEmpty(), "missing pt-PT seed keys: $missing")
+        // design.md §7.7 / NFR-11: no entity name or date is ever a registry key (D1 ruling)
+        assertTrue("footer.attribution" !in pt, "entity name must not be a registry key")
     }
 }

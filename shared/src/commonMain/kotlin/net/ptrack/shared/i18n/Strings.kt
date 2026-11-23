@@ -26,6 +26,28 @@ object Strings {
         resolve(key, translations(locale), translations(LocaleRegistry.default))
 
     /**
+     * Resolves [key] in [locale] then substitutes positional `%s`/`%d` placeholders
+     * with [args] in template order (design.md §7 — `String.format` is not commonMain).
+     *
+     * Consumed placeholders leave no trace for later args; surplus args or an exhausted
+     * template leave the remaining text unchanged.
+     */
+    fun format(key: String, locale: String, vararg args: Any): String {
+        var text = get(key, locale)
+        for (arg in args) {
+            val stringAt = text.indexOf("%s")
+            val intAt = text.indexOf("%d")
+            val at = when {
+                stringAt >= 0 && (intAt < 0 || stringAt <= intAt) -> stringAt
+                intAt >= 0 -> intAt
+                else -> break
+            }
+            text = text.substring(0, at) + arg + text.substring(at + 2)
+        }
+        return text
+    }
+
+    /**
      * Parsed translations for [locale].
      *
      * @return the locale's key→string map; empty when the locale is unregistered or its

@@ -55,11 +55,12 @@ Exact layout (binding):
 
 ```
 shared/src/commonMain/kotlin/net/ptrack/shared/
-  model/     # contract DTOs + domain models + mappers (no logic beyond mapping)
-    DeputadoDto.kt / Deputado.kt / Mappers.kt   (also Iniciativa, Voto, Legislatura,
-                                                 Partido, Meta/Envelope types)
+  model/     # contract DTOs + domain models + envelope/boundary types + mappers
+             # (no logic beyond mapping)
+    DeputadoDto.kt / Deputado.kt / Mappers.kt / Envelope.kt   (also Iniciativa, Voto,
+                                                 Legislatura, Partido, ServiceMeta types)
   api/       # PtrackApi (facade), HttpClient wiring, envelope/error decoding
-    PtrackApi.kt  Envelope.kt  ApiError.kt  HttpPtrackApi.kt  QueryParams.kt
+    PtrackApi.kt  ApiError.kt  HttpPtrackApi.kt  QueryParams.kt
   i18n/      # language registry (§5)
     Strings.kt  LocaleRegistry.kt  resources ptrack/i18n/{pt-PT,en}.json
 shared/src/jvmTest/kotlin/net/ptrack/shared/...    # mirrors the package it tests
@@ -84,6 +85,15 @@ Dependency direction (only these arrows are legal):
 `shared:i18n` → external libs only. A feature importing another feature's internals,
 or `shared` importing `net.ptrack.app.*`, is a merge-blocking defect.
 
+Envelope placement (amendment 2026-11-23, ruling on T1): `Envelope<T>`, `Meta`,
+`Attribution`, `Pagination` (contract §2) and the `ServiceMeta` types (§5.9) are
+**boundary types and live in `shared/model/Envelope.kt` (and `model/ServiceMeta*.kt`)**,
+not in `api/`. Rationale: `api` decodes *into* them and UI/`ApiResult` consume them, so
+the only legal arrow direction is `api → model`; §5.9's `ServiceMeta` embeds
+`Attribution`, so placing the envelope in `api/` would force the forbidden
+`model → api` arrow or duplication. The `api/` package keeps only the facade, HTTP
+wiring, decoding logic, `ApiError`/`ApiResult`, and query-param building.
+
 Data rule: UI state comes **only** from `:shared` types. No second DTO layer in the
 app module; no Retrofit/Ktor in `:app`.
 
@@ -97,7 +107,8 @@ retry affordance (FR-25). Official-record values are rendered verbatim (NFR-11).
 - Contract types: `<Name>Dto` (`DeputadoDto`, `IniciativaDto`, `VoteRecordDto`),
   `@Serializable`, every field annotated `@SerialName("snake_case")` matching
   `API_CONTRACT.md` exactly (AD-8). Envelope/pagination/error types: `Envelope<T>`,
-  `Meta`, `Pagination`, `ApiErrorPayload` — also `Dto`-free names pinned above.
+  `Meta`, `Pagination`, `ApiErrorPayload` — also `Dto`-free names pinned above, and,
+  per §2's amendment, declared in `model/` (`api/` decodes into them).
 - Domain types: plain `Deputado`, `Iniciativa`, `VoteRecord`, `VoteValue`
   (`favorable|against|abstention|absent|other` + `rawVote`, FR-6). Kotlin-idiomatic
   camelCase, non-null where the contract guarantees a value.
@@ -108,6 +119,12 @@ retry affordance (FR-25). Official-record values are rendered verbatim (NFR-11).
   defaulted-nullable backing fields inside `Dto`s, normalize in `toDomain()`; unknown
   fields ignored (`ignoreUnknownKeys = true`), missing optional → `null`/default,
   never a crash. Vote vocabulary fallback → `other` with `rawVote` preserved.
+- Dates: contract date/timestamp fields are carried as ISO 8601 `String` (contract
+  §1) — no `kotlinx-datetime` dependency in `:shared` unless a spec-approved item
+  needs parsing/timezone math; formatting for display is a UI concern.
+- List vs detail payloads: when the contract publishes a reduced list shape and a
+  richer detail shape for the same resource, both may exist as separate `*Dto`s
+  (e.g. `IniciativaDto` / `IniciativaDetailDto`) with one domain type each.
 
 ## 4. Error-model convention
 
@@ -163,8 +180,10 @@ green (NFR-13). iOS targets stay declared-only: `:shared` code must remain
 1. Style line above still matches the code actually written (Idiomatic Kotlin).
 2. No new top-level folder/package under `net.ptrack.shared` or `net.ptrack.app`
    beyond §2 without a spec amendment.
-3. Dependency arrows (§2) hold — no feature↔feature, no `shared`→`app`, no `*Dto`
-   leaking past `model`/`api`.
+3. Dependency arrows (§2) hold — no feature↔feature, no `shared`→`app`, no `model`→
+   `api`, no `*Dto` leaking past `model`/`api`. Envelope/Meta/Attribution/Pagination
+   and ServiceMeta types live in `model/` (§2 amendment); envelope types in `api/`
+   are a defect.
 4. All JSON via `*Dto` + `@SerialName` snake_case; tolerant decoding; no `Json.decode`
    of contract types in UI.
 5. Errors only via `ApiResult`/`ApiError`; error UI shows `error.message` + retry;

@@ -1,6 +1,7 @@
 # PTrack Android — Design System
 
-**Repo:** `ptrack-mobile` · **Status:** Authoritative, tier-1 (full system) · **Rev 1 — 2026-11-23**
+**Repo:** `ptrack-mobile` · **Status:** Authoritative, tier-1 (full system) · **Rev 2 — 2026-11-23**
+**Rev 2 amendment:** `Role.Link` is not expressible in Jetpack Compose (pinned ui 1.7.5 — `androidx.compose.ui.semantics.Role` ships only `Button/Checkbox/Switch/RadioButton/Tab/Image/DropdownList`, private constructor, no legal extension). §3.1, §3.8, §3.12 now pin the platform-legal link expression (`Role.Button` + action label / announced suffix); two `a11y.*` registry keys added to §7.2; §11 H3 updated. This substitution is normative — a deviation flag against Rev 1's `Role.Link` wording is void.
 **Sole author:** Designer. Implementers follow this file and never edit it; drift or a changed brief goes back through team-lead.
 **Governs:** FR-21, FR-23, FR-24, FR-25, FR-33, FR-35, FR-26 · NFR-1, NFR-2, NFR-5, NFR-6, NFR-11, NFR-13 · API_CONTRACT §2, §3, §4, §5.1–5.9, §7, §8 · SPEC AD-7, AD-9, AD-10, AD-11.
 **Read with:** [`../docs/API_CONTRACT.md`](../docs/API_CONTRACT.md) (data shapes — the contract wins), [`../docs/REPO_READINESS.md`](../docs/REPO_READINESS.md) §3 (scope), [`../docs/SPEC.md`](../docs/SPEC.md).
@@ -401,7 +402,7 @@ Anatomy: `Esp4` H padding · bottom `Filete` `Regua` full-bleed to gutter. Heigh
 | Selected/deep-linked | not applicable — rows navigate |
 | Long text | 2-line clamp + `…`; detail page always shows full unclamped text |
 
-Semantics: one merged node — `contentDescription = "<name>, <party>, <constituency>, <legislature>"` in reading order, `role = Role.Link` (rows open a record; there is no in-row action). Truncation must not hide meaning: if the title clamps, the node appends the full text.
+Semantics: one merged node — `contentDescription = "<name>, <party>, <constituency>, <legislature>"` in reading order — with `Modifier.clickable(role = Role.Button, onClickLabel = <a11y.registo.abrir>)` and `semantics(mergeDescendants = true)`. `Role.Link` does not exist in Compose (see header note); `Role.Button` + `onClickLabel` is the platform-legal substitute: TalkBack announces the row's **action** — "double-tap to open the record" (`abrir o registo`) — not a bare widget type, which is the intent the Rev 1 wording served. Rows open a record; there is no in-row action. Truncation must not hide meaning: if the title clamps, the node appends the full text.
 
 ### 3.2 PartyBadge / LegislatureBadge
 
@@ -469,7 +470,7 @@ All occupy the list area below the filters, never a dialog, never a snackbar-for
 `ErrorPanel` — anatomy: `Legenda` `TintaSuave` code line — the contract code verbatim (`invalid_parameter` / `not_found` / `internal_error` / `service_unavailable`), or `erro.codigo_offline` for a transport failure, which is the one case where the code itself localises (`sem_ligacao` / `no_connection`) because no contract code was ever received — `TituloEstado` title, `CorpoUI` body = the **server `error.message` shown verbatim** (FR-25; contract §3 permits direct display; never reworded, never translated, never merged with our copy, and if `message` is blank we show only our localized fallback), `details[]` rendered as a `Meta` list of `field › message` lines when non-empty, then a primary **Tentar de novo** button and a secondary contextual action.
 
 Button, primary (`VerdeSelo` fill, white `Etiqueta` text, `RaioCampo`, height 48dp, H padding `Esp5`) / secondary (outlined 1.5dp `VerdeSelo`, `Tinta` text) / text (`VerdeSelo` text only). One primary action per state, always.
-Semantics: `error` role + live region announcement; focus moves to the retry button on error.
+Semantics: `SemanticsPropertyReceiver.error` set (`Modifier.semantics { error = … }` — an error **property**, not a `Role`; see header note) + live region announcement; focus moves to the retry button on error.
 
 ### 3.9 AttributionBar — FR-23, NFR-1, NFR-2
 
@@ -494,7 +495,7 @@ Page-based per contract §2. `page_size` = 25 everywhere. Auto-load the next pag
 
 ### 3.12 SourceLink
 
-`Superficie` tile, `RaioCampo`, 1dp `Regua` outline, 52dp tall, text `CorpoUI` Plex Sans `VerdeSelo` + trailing `↗` glyph (external-link, not `→`). Opens the browser with `Intent.FLAG_ACTIVITY_NEW_TASK`; no in-app web view in v0 (no trackers, NFR-5). Semantics: `role = Role.Link`, label ends with "abre no navegador".
+`Superficie` tile, `RaioCampo`, 1dp `Regua` outline, 52dp tall, text `CorpoUI` Plex Sans `VerdeSelo` + trailing `↗` glyph (external-link, not `→`). Opens the browser with `Intent.FLAG_ACTIVITY_NEW_TASK`; no in-app web view in v0 (no trackers, NFR-5). Semantics: `Role.Link` does not exist in Compose (see header note) — the platform-legal link expression is `Modifier.clickable(role = Role.Button)` with one merged node whose `contentDescription = "<label>, <a11y.ligacao.navegador>"`: the label ends with the announced sentence "abre no navegador" / "opens in the browser", always from the `a11y.ligacao.navegador` registry key (§7.2), never a literal (§8.22). The `↗` stays decorative and hidden from a11y (§6.9); the suffix is what makes the destination of the action — an external browser — spoken, not just shown.
 
 ### 3.13 DefinitionList
 
@@ -592,6 +593,8 @@ These strings are the seed for `shared/src/commonMain/resources/strings/*.json` 
 | `legislatura.opcao.todas` | Todas as legislaturas | All legislatures |
 | `legislatura.opcao.emcurso` | em curso | sitting |
 | `a11y.legislatura.open` | Mostrar legislaturas | Show legislatures |
+| `a11y.registo.abrir` | abrir o registo | open the record |
+| `a11y.ligacao.navegador` | abre no navegador | opens in the browser |
 | `authors.mais` | +%d mais | +%d more |
 | `votacao.lista_disclosure` | Lista nominal (%d) | Named list (%d) |
 
@@ -855,7 +858,7 @@ Verdicts are item-by-item against routed screenshots in `.shots/<item>/`; each v
 |---|---|
 | H1 | 360dp and 412dp: no horizontal scroll outside the filter row; 16dp gutters intact |
 | H2 | 130% font scale: rows grow, nothing clips, board legend reflows to ≤3 slots per line |
-| H3 | TalkBack: each row reads as one merged statement; error announced in a live region; marks not read out as shapes; skeleton invisible |
+| H3 | TalkBack: each row reads as one merged statement and its double-tap action announces `a11y.registo.abrir`; every SourceLink node ends with `a11y.ligacao.navegador`; error announced in a live region; marks not read out as shapes; skeleton invisible; grep for `Role.Link` in `app/`: zero hits (Rev 2 — §3.1, §3.12) |
 | H4 | D-pad/keyboard: every control reachable with a visible 2dp `VerdeSelo` focus ring |
 | H5 | Reduced motion (`ANIMATOR_DURATION_SCALE=0`): board renders final, no fades, no shimmer |
 | H6 | Contrast spot-check of §1.1/§1.2 pairs (both themes) with an analyzer: text pairs ≥4.5:1, control boundaries ≥3:1 |

@@ -73,14 +73,12 @@ fun DetailSection(labelKey: String, modifier: Modifier = Modifier, content: @Com
  * the author list and the `Lista nominal` board row (§2.3(4)).
  *
  * @param onToggle expands or collapses the content in place
- * @param extra trailing statement for a11y (e.g. the count already in the label)
  */
 @Composable
 fun Disclosure(
     label: String,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
-    extra: String = label,
 ) {
     val tokens = LocalPtrackTokens.current
     Box(
@@ -88,7 +86,7 @@ fun Disclosure(
             .fillMaxWidth()
             .defaultMinSize(minHeight = PtrackSizes.AlvoToque)
             .clickable(role = Role.Button, onClick = onToggle)
-            .semantics(mergeDescendants = true) { contentDescription = extra }
+            .semantics(mergeDescendants = true) { contentDescription = label }
             .padding(horizontal = PtrackSpacing.Esp4),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -103,5 +101,5 @@ fun Disclosure(
 @Composable
 fun MoreAuthorsDisclosure(hidden: Int, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val label = string("authors.mais", hidden)
-    Disclosure(label = label, onToggle = onToggle, modifier = modifier, extra = label)
+    Disclosure(label = label, onToggle = onToggle, modifier = modifier)
 }

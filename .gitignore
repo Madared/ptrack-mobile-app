@@ -6,3 +6,4 @@ local.properties
 shared/build/
 .kotlin/
 kls_database.db
+.worktrees/

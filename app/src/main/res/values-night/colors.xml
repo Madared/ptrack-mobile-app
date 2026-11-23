@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark window shell, §1.5 `Papel` — the pre-frame counterpart of Color.kt's dark set. -->
+<resources>
+    <color name="window_background">#121417</color>
+</resources>

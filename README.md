@@ -22,6 +22,7 @@ Intended full gate set — run from this directory:
 
 - `:shared:compileKotlinJvm` and `:shared:jvmTest` verified green at scaffold commit `3391dc8`; `:shared:assembleDebug` emits `shared/build/outputs/aar/shared-debug.aar` (`:shared` is an Android library today).
 - Once the Android application module lands (FR-21), the gate extends to that module's `assembleDebug` (and a launch check).
+- **FR-21 landed:** the NFR-13 gate is now `./gradlew :shared:compileKotlinJvm :shared:jvmTest :shared:assembleDebug :app:assembleDebug` (APK at `app/build/outputs/apk/debug/app-debug.apk`; launch check is static in this container — manifest and `MainActivity` verified, no emulator).
 - iOS is **not** part of any gate here — see the constraint below.
 
 > ⚠️ **iOS constraint (AD-9 — prominent):** the `iosArm64()` / `iosSimulatorArm64()` targets in `shared/build.gradle.kts` are **declared-only**. iOS cannot be built or attested in this Linux container (no Kotlin/Native toolchain / Xcode). iOS build + attestation is deferred to a future macOS pass and is **NOT a v0 gate** (SPEC NFR-13, REPO_READINESS §3). The `:shared` API client and the AD-10 string registry are deliberately designed so that later iOS consumption requires **no contract or registry-architecture changes**.

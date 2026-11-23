@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Nothing leaves the device and nothing of the user exists to move (NFR-5, FR-24/FR-26 posture:
+  no accounts, no personal data). Only the language choice is ever stored, and the app says so
+  in `sobre.privacidade.corpo`.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="ptrack.prefs.xml" />
+        <exclude domain="root" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="ptrack.prefs.xml" />
+    </device-transfer>
+</data-extraction-rules>

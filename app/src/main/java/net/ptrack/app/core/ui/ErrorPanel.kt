@@ -79,7 +79,8 @@ fun ErrorPanel(
             onClick = onRetry,
             modifier = Modifier.focusRequester(focus),
         )
-        secondary?.let { (label, action) -> TextAction(label = label, onClick = action) }
+        // §3.8: one primary (retry) + one outlined secondary, never a second filled button.
+        secondary?.let { (label, action) -> SecondaryButton(label = label, onClick = action) }
     }
 }
 

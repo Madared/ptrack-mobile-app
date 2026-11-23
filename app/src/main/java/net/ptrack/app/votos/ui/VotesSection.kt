@@ -45,17 +45,24 @@ import net.ptrack.shared.model.VotoIniciativa
  * @param id opaque id of the owner record (deputado or iniciativa), never parsed (AD-6)
  * @param source which §5 endpoint feeds the ledger
  * @param onOpenRecord opens the iniciativa that was voted on, or the deputado who voted
- * @param labelKey registry key of the section label
+ * @param labelKey registry key of a section label of its own. The deputado record passes
+ *   `screen.deputado.votos`; the iniciativa record passes none, because the roll-call belongs to
+ *   the `Votação nominal` section the board already opened (§2.3(4))
  */
 @Composable
-fun VotesSection(id: String, source: VoteSource, onOpenRecord: (String) -> Unit, labelKey: String) {
+fun VotesSection(
+    id: String,
+    source: VoteSource,
+    onOpenRecord: (String) -> Unit,
+    labelKey: String? = null,
+) {
     val graph = LocalAppGraph.current
     val vm = appViewModel("votos-$source-$id", graph) { g, saved -> VotosViewModel(g, saved) }
     val state by vm.state.collectAsState()
     LaunchedEffect(id, source) { vm.load(id, source) }
     val rows = state.rowsOrEmpty()
 
-    DetailSection(labelKey = labelKey) {
+    val ledger: @Composable () -> Unit = {
         Ledger(
             state = state,
             rows = rows,
@@ -66,6 +73,8 @@ fun VotesSection(id: String, source: VoteSource, onOpenRecord: (String) -> Unit,
             panel = { Panel(it, source, vm) },
         )
     }
+    val key = labelKey
+    if (key == null) ledger() else DetailSection(labelKey = key) { ledger() }
 }
 
 /** §2.3(2) header line: `N votos registados` on the left, the page counter in the right rail. */

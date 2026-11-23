@@ -30,6 +30,8 @@ import net.ptrack.app.core.UiState
  * @param row one ledger row
  * @param footer the §3.10 page footer
  * @param panel the §3.8 panel for the Loading / Empty / Error branches
+ * @param transitionKey identity of the applied query: a change plays the one §5 content
+ *   fade-up (16dp, 140ms, once) — never a per-row stagger cascade
  * @param onRefresh the standard M3 pull-to-refresh gesture: page 1 again, so a refreshed
  *   `data_as_of` visibly advances the attribution bar (§5, §11 F6)
  */
@@ -46,6 +48,7 @@ fun <T : Any> ListScaffold(
     chips: @Composable () -> Unit,
     row: @Composable (T) -> Unit,
     footer: @Composable (Page?) -> Unit,
+    transitionKey: Any?,
     panel: @Composable (UiState<List<T>>) -> Unit,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
@@ -64,6 +67,7 @@ fun <T : Any> ListScaffold(
             busy = state is UiState.Loading,
         )
         chips()
+        FadeUpOnApply(transitionKey) {
         Ledger(
             state = state,
             rows = rows,
@@ -73,6 +77,7 @@ fun <T : Any> ListScaffold(
             footer = footer,
             panel = { panel(it) },
         )
+        }
         }
     }
 }

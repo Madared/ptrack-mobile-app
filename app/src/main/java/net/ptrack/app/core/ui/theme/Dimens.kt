@@ -128,6 +128,15 @@ object PtrackSizes {
     /** Inline auto-load spinner at the list foot (§3.10). */
     val Spinner = 24.dp
 
+    /** §5 shared-axis entry offset: 24dp, no parallax zoom. */
+    val TransitionOffset = 24.dp
+
+    /** §5 content fade-up offset after a filter or search is applied. */
+    val FadeUpOffset = 16.dp
+
+    /** §2.2 width of the active nav indicator bar over its destination. */
+    val IndicatorWidth = 48.dp
+
     /** The `↗` box beside the attribution source name (§3.9). */
     val GlyphAtribuicao = 14.dp
 

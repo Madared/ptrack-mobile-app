@@ -83,6 +83,12 @@ abstract class ListViewModel<T>(protected val graph: AppGraph, protected val sav
     /** Auto-load trigger from the ledger (§3.10). */
     fun loadNext() = pager.loadNext()
 
+    /**
+     * Identity of the applied query for the §5 content fade-up: search text plus facets, never
+     * the page — auto-loading the next page must not replay the animation (§5 "once").
+     */
+    val appliedQueryKey: Any get() = currentQuery.copy(page = 1)
+
     /** Pull-to-refresh: page 1 again; the attribution date advances if `data_as_of` did (§5, F6). */
     fun refresh() = reload()
 

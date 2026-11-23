@@ -1,5 +1,8 @@
 package net.ptrack.app.core.ui.theme
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+
 /** design.md §5 duration scale; `0` under reduced motion (§5, §11 H5). */
 object PtrackMotion {
     /** No animation. */
@@ -16,6 +19,12 @@ object PtrackMotion {
 
     /** The plenary board's single orchestrated moment. */
     val Long = 380
+
+    /** §5 Material3 emphasized decelerate (enter): control points of the M3 standard curve. */
+    val EaseEmphasizedDecelerate: Easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
+
+    /** §5 emphasized accelerate (exit). */
+    val EaseEmphasizedAccelerate: Easing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
     /** Board segment stagger. */
     val BoardStagger = 60
@@ -38,6 +47,4 @@ object PtrackMotion {
     /** Selector pill outline: white at 38% (§2.1). */
     val SelectorOutlineAlpha = 0.38f
 
-    /** Screen push offset (§5). */
-    val PushOffsetSp = 24
 }

@@ -23,6 +23,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -41,11 +52,13 @@ import androidx.compose.ui.semantics.semantics
 import net.ptrack.app.core.AppGraph
 import net.ptrack.app.core.AppGraphProvider
 import net.ptrack.app.core.LocalAppGraph
+import net.ptrack.app.core.ui.motionDuration
 import net.ptrack.app.core.string
 import net.ptrack.app.core.ui.AttributionBar
 import net.ptrack.app.core.ui.ControlRule
 import net.ptrack.app.core.ui.theme.LocalPtrackTokens
 import net.ptrack.app.core.ui.theme.PtrackSizes
+import net.ptrack.app.core.ui.theme.PtrackMotion
 import net.ptrack.app.core.ui.theme.PtrackType
 import net.ptrack.app.deputados.ui.DeputadoDetailScreen
 import net.ptrack.app.deputados.ui.DeputadosScreen
@@ -79,6 +92,10 @@ private fun Frame(graph: AppGraph, stack: MutableState<List<Screen>>) {
     val tokens = LocalPtrackTokens.current
     val attribution by graph.attribution.current.collectAsState()
     var anchored by rememberSaveable { mutableStateOf(false) }
+    // §5 durations, resolved outside the transition spec (which is not a composable scope).
+    val medium = motionDuration(PtrackMotion.Medium)
+    val short = motionDuration(PtrackMotion.Short)
+    val offsetPx = with(LocalDensity.current) { PtrackSizes.TransitionOffset.toPx() }.roundToInt()
     val current = stack.value.last()
     Scaffold(
         containerColor = tokens.papel,
@@ -92,8 +109,47 @@ private fun Frame(graph: AppGraph, stack: MutableState<List<Screen>>) {
             }
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxWidth().padding(padding)) { Content(current, stack, anchored) }
+        Box(modifier = Modifier.fillMaxWidth().padding(padding)) {
+            AnimatedContent(
+                targetState = current,
+                transitionSpec = { screenTransition(medium, short, offsetPx) },
+                label = ScreenTransitionLabel,
+            ) { screen ->
+                Content(screen, stack, anchored)
+            }
+        }
     }
+}
+
+/**
+ * design §5 screen transitions. Entering or leaving a record slides the page on the X axis
+ * (260ms `EmphasizedDecelerate` from a 24dp offset) over a 140ms fade of the page behind it, and
+ * pops in the mirror direction — no parallax zoom. A tab switch is deliberately flat: there the
+ * nav indicator is the only thing that moves (§5). Reduced motion arrives as `medium == 0` and
+ * swaps with no animation at all (§11 H5).
+ *
+ * @param medium slide duration, 0 under reduced motion
+ * @param short fade duration of the page behind
+ * @param offsetPx the §5 24dp entry offset, already converted to px
+ */
+private fun AnimatedContentTransitionScope<Screen>.screenTransition(
+    medium: Int,
+    short: Int,
+    offsetPx: Int,
+): ContentTransform {
+    val tabSwitch = initialState.tab != targetState.tab
+    if (tabSwitch || medium == 0) {
+        return slideInHorizontally(tween(0)) { 0 } + fadeIn(tween(0)) togetherWith
+            slideOutHorizontally(tween(0)) { 0 } + fadeOut(tween(0))
+    }
+    val forward = targetState is Screen.IniciativaDetail || targetState is Screen.DeputadoDetail
+    val enter = slideInHorizontally(tween(medium, easing = PtrackMotion.EaseEmphasizedDecelerate)) { _ ->
+        if (forward) offsetPx else -offsetPx
+    } + fadeIn(tween(medium))
+    val exit = slideOutHorizontally(tween(short)) { _ ->
+        if (forward) -offsetPx / 2 else offsetPx / 2
+    } + fadeOut(tween(short))
+    return enter togetherWith exit
 }
 
 /** The five routes; detail screens receive their vote ledger as a slot from the `votos` slice. */
@@ -151,7 +207,8 @@ private fun Destination(
         verticalArrangement = Arrangement.Center,
     ) {
         if (isSelected) {
-            Box(modifier = Modifier.size(width = PtrackSizes.AlvoToque, height = PtrackSizes.FileteGrosso).background(tokens.selo))
+            // §2.2: the active mark is a 2dp bar over the destination, not a pill fill.
+            Box(modifier = Modifier.size(width = PtrackSizes.IndicatorWidth, height = PtrackSizes.FileteGrosso).background(tokens.selo))
         }
         Icon(imageVector = iconOf(screen), contentDescription = null, tint = ink, modifier = Modifier.size(PtrackSizes.GlyphCampo))
         Text(text = label, style = PtrackType.Etiqueta, color = ink)
@@ -173,13 +230,19 @@ private fun iconOf(screen: Screen): ImageVector = when (screen) {
  */
 @Composable
 private fun voteSlot(source: VoteSource, open: (Screen) -> Unit): @Composable (String) -> Unit {
-    val labelKey = if (source == VoteSource.Deputado) "screen.deputado.votos" else "screen.iniciativa.votacao"
+    // Only the deputado record needs a section header of its own; on the iniciativa record the
+    // roll-call sits inside the `Votação nominal` section the board opened (§2.3(4)).
+    val labelKey = if (source == VoteSource.Deputado) "screen.deputado.votos" else null
     val onRecord: (String) -> Unit = { id ->
         open(if (source == VoteSource.Deputado) Screen.IniciativaDetail(id) else Screen.DeputadoDetail(id))
     }
     val section: @Composable (String) -> Unit = { id -> VotesSection(id, source, onRecord, labelKey) }
     return section
 }
+
+/** Label of the §5 screen-transition animation. */
+private const val ScreenTransitionLabel = "screen-transition"
+
 /** Keeps the back stack and the selected tab across process death (§2.2, §11 C1). */
 private val StackSaver = listSaver<MutableState<List<Screen>>, String>(
     save = { state -> state.value.map { screen -> Screen.encode(screen) } },

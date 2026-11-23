@@ -61,6 +61,7 @@ fun IniciativasScreen(onOpenIniciativa: (String) -> Unit) {
         chips = { FilterArea(vm, catalogues, graph, selectedLegislature) },
         row = { item -> IniciativaRow(item = item, onOpen = { onOpenIniciativa(item.id) }) },
         footer = { page -> PageCounter(page) },
+        transitionKey = vm.appliedQueryKey,
         panel = { Panel(it, vm, graph) },
         onRefresh = vm::refresh,
         onLoadMore = vm::loadNext,

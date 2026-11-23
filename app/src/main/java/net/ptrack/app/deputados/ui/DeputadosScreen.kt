@@ -59,6 +59,7 @@ fun DeputadosScreen(onOpenDeputado: (String) -> Unit) {
             chips = { Chips(vm, graph, parties, legislatures, selectedLegislature) },
             row = { item -> Row(item, graph, onOpenDeputado) },
             footer = { page -> PageCounter(page) },
+            transitionKey = vm.appliedQueryKey,
             panel = { Panel(it, vm, graph) },
             onRefresh = vm::refresh,
             onLoadMore = vm::loadNext,

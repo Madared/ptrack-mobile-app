@@ -2,7 +2,11 @@ package net.ptrack.shared.api
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
+import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.runBlocking
@@ -28,19 +32,28 @@ internal class LiveBackendSession(
 ) {
 
     /** The client under test — same class the app wires, only the engine differs (STYLE §1). */
-    val api: PtrackApi = HttpPtrackApi(
-        HttpClient(CIO.create()) {
+    val api: PtrackApi by lazy { HttpPtrackApi(http, baseUrl) }
+
+    /** The shared engine/client, also used by [raw] for wire-body assertions. */
+    private val http: HttpClient = HttpClient(CIO.create()) {
             install(ContentNegotiation) { json(ContractJson) }
             install(HttpTimeout) {
                 connectTimeoutMillis = CONNECT_TIMEOUT_MS
                 requestTimeoutMillis = REQUEST_TIMEOUT_MS
             }
-        },
-        baseUrl,
-    )
+        }
 
     /** `true` when §5.9 answers with a 2xx envelope; probed once per session. */
     val isUp: Boolean by lazy { runBlocking { api.meta() is ApiResult.Success } }
+
+    /**
+     * Raw `(status, body)` for [path]: the §3 rule "`details` present for 400s, absent otherwise"
+     * is about the wire body, which the mapped [ApiResult] cannot show (it defaults to `[]`).
+     */
+    fun raw(path: String, query: QueryParams = QueryParams()): Pair<Int, String> = runBlocking {
+        val response = http.get("$baseUrl/$path") { query.appendTo(url) }
+        response.status.value to response.bodyAsText()
+    }
 
     /** Skips the calling test with a clear message unless the live backend answers §5.9. */
     fun assumeUp() {

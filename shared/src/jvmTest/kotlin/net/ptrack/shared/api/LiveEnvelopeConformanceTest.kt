@@ -95,6 +95,22 @@ class LiveEnvelopeConformanceTest {
     }
 
     @Test
+    fun `pagination keys follow the §2 rule on the wire, not just after decoding`() {
+        live.assumeUp()
+        // The decoded `Meta.pagination` cannot distinguish absent from null, so check the body.
+        for (path in listOf("legislaturas", "partidos", "meta")) {
+            val (status, body) = live.raw(path)
+            assertEquals(200, status, "§5.9/$path")
+            assertTrue("\"pagination\"" !in body, "§2: $path must not paginate")
+            assertTrue("\"attribution\"" in body, "§7: $path must carry attribution")
+        }
+        for (path in listOf("deputados", "iniciativas")) {
+            val body = live.raw(path, QueryParams(pageSize = 1)).second
+            assertTrue("\"pagination\"" in body, "§2: $path must paginate")
+        }
+    }
+
+    @Test
     fun `live meta publishes the datasets and the filter catalogs (§5-9)`() {
         live.assumeUp()
         runBlocking {

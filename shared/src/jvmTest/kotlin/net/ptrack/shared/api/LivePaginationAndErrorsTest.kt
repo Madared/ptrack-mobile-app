@@ -96,6 +96,20 @@ class LivePaginationAndErrorsTest {
         }
     }
 
+    @Test
+    fun `error bodies are contract JSON, never HTML, and details follow the §3 rule`() {
+        live.assumeUp()
+        val overCap = live.raw("deputados", QueryParams(pageSize = QueryParams.MAX_PAGE_SIZE + 1))
+        assertEquals(400, overCap.first, "§3: 400 on the cap breach")
+        assertTrue("\"details\"" in overCap.second, "§3: details present on 400s")
+
+        val missing = live.raw("deputados/$UNKNOWN_ID")
+        assertEquals(404, missing.first, "§3: 404 on an unknown id")
+        assertTrue("\"not_found\"" in missing.second, "§3: code not_found on the wire")
+        assertTrue("\"details\"" !in missing.second, "§3: details absent on non-400s")
+        assertTrue(!missing.second.trimStart().startsWith("<"), "§3: no HTML error pages, ever")
+    }
+
     private fun totalItems(result: ApiResult<List<*>>): Int =
         assertIs<ApiResult.Success<List<*>>>(result, "§2 pagination").meta.pagination!!.totalItems
 

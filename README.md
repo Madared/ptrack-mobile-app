@@ -43,6 +43,26 @@ Until the backend is live (REPO_READINESS §4), the `:shared` API client runs ag
 - Consumers MUST tolerate unknown fields and unknown `vote` values (contract §8); unknown votes render as "other"-style.
 - Filter and search catalogs come from `GET /api/v1/meta` (`filters`) — never hard-coded (contract §5.9).
 
+## Live conformance suite
+
+Once a `ptrack-backend` is running at the contract §1 base URL, the client can be verified against
+real data instead of the fixtures. The suite lives in `shared/src/jvmTest/.../api/Live*Test.kt`, is
+excluded from the standard gate by a JUnit4 category, and runs on its own:
+
+```bash
+./gradlew :shared:liveTest                       # against ApiConfig.DEV_BASE_URL (localhost:8080)
+./gradlew :shared:liveTest -PliveBaseUrl=<url>   # point it elsewhere
+```
+
+- **CI-safe by design:** `:shared:jvmTest` (the NFR-13 gate) never runs these tests, and when the
+  backend is unreachable every live test *skips* with a message — it cannot fail a run.
+- It asserts envelope/attribution freshness (§2, §7), the `?q=` search rules (§2, D8), pagination and
+  the error model (§2, §3), multi-legislatura spanning (§5) and tolerant vote decoding (§4, FR-6).
+- Switching the app itself from fixtures to the live backend is still the one build-config flag
+  (`USE_MOCK_API=false`, i.e. the `release` variant): `./gradlew :app:assembleRelease`.
+  No emulator in this container, so screen rendering is verified at client level — the screens
+  consume the same `ApiResult` stream the suite exercises.
+
 ## Governing requirements
 
 - **FR-21** — New Android application module in this repo: deputados list/detail + iniciativas list/detail, navigation, pagination, loading/empty/error states.

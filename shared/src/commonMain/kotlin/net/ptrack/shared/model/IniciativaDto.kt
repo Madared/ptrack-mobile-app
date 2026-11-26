@@ -41,12 +41,17 @@ data class IniciativaAuthorDto(
     @SerialName("party_acronym") val partyAcronym: String,
 )
 
-/** `events[]` entry (§5.7), chronological as published. */
+/**
+ * An `events[]` entry (§5.7). §5.7 declares `descricao` non-null; the live producer publishes
+ * `null` for most procedural events ("Entrada", "Anúncio", …), so it decodes tolerantly to
+ * `null` (§8: a value that arrives absent is never a crash) and consumers omit the line.
+ * Escalated to team-lead as a producer deviation from §5.7.
+ */
 @Serializable
 data class IniciativaEventDto(
     @SerialName("date") val date: String,
     @SerialName("tipo") val tipo: String,
-    @SerialName("descricao") val descricao: String,
+    @SerialName("descricao") val descricao: String? = null,
 )
 
 /** `votes_summary` (§5.7): roll-call counts keyed by the §4 vote vocabulary. */

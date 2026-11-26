@@ -58,9 +58,7 @@ private fun TimelineRow(event: IniciativaEvent, latest: Boolean, date: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .semantics(mergeDescendants = true) {
-                contentDescription = "${event.date}. ${event.tipo}. ${event.descricao}"
-            },
+            .semantics(mergeDescendants = true) { contentDescription = eventSpeech(event) },
     ) {
         Marker(latest)
         Column(
@@ -68,7 +66,10 @@ private fun TimelineRow(event: IniciativaEvent, latest: Boolean, date: String) {
             verticalArrangement = Arrangement.spacedBy(PtrackSpacing.Esp1),
         ) {
             Text(text = event.tipo, style = PtrackType.ItemLista, color = tokens.tinta)
-            Text(text = event.descricao, style = PtrackType.CorpoRegisto, color = tokens.tintaMedia)
+            // §5.7/§8.19: live records publish procedural events with no prose — no empty row.
+            event.descricao?.let { description ->
+                Text(text = description, style = PtrackType.CorpoRegisto, color = tokens.tintaMedia)
+            }
         }
         // The rule never disturbs the alignment grammar: dates stay in the right rail (§3.7).
         Text(
@@ -79,6 +80,14 @@ private fun TimelineRow(event: IniciativaEvent, latest: Boolean, date: String) {
         )
     }
 }
+
+/**
+ * The §3.7 merged-node speech for one event: `"<date>. <tipo>. <descricao>"`. A record that
+ * publishes no prose (§5.7 `descricao: null`) speaks only what the official record states —
+ * never a dangling separator (§8.19).
+ */
+private fun eventSpeech(event: IniciativaEvent): String =
+    listOf(event.date, event.tipo, event.descricao).filterNotNull().joinToString(". ")
 
 /** The vertical rule with its marker centred on it (§3.7). */
 @Composable

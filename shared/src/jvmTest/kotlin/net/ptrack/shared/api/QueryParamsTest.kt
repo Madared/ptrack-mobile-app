@@ -3,6 +3,7 @@ package net.ptrack.shared.api
 import io.ktor.http.URLBuilder
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** `API_CONTRACT.md` §2 query conventions on [QueryParams]. */
 class QueryParamsTest {
@@ -33,6 +34,25 @@ class QueryParamsTest {
         assertEquals(mapOf("page" to "1", "page_size" to "25"), queryOf(QueryParams(q = "")))
         assertEquals(mapOf("page" to "1", "page_size" to "25"), queryOf(QueryParams(q = "   ")))
         assertEquals("silva", queryOf(QueryParams(q = "silva"))["q"])
+    }
+
+    @Test
+    fun `multi-word values are percent-encoded, never plus-encoded (§2)`() {
+        // Live-backend defect (T8): Ktor's decoded-parameter path emits `+` for a space, which the
+        // server percent-decodes literally, so every multi-word `q`/`tipo`/`estado` matched nothing.
+        // Values must go out as RFC 3986 `%20`, with `%`, `&`, `=` and `+` escaped.
+        val url = URLBuilder("http://localhost:8080/api/v1/iniciativas")
+            .apply { QueryParams(q = "tribunal de contas", estado = "Envio para promulgação").appendTo(this) }
+            .buildString()
+
+        assertTrue(url.contains("q=tribunal%20de%20contas"), url)
+        assertTrue(url.contains("estado=Envio%20para%20promulga%C3%A7%C3%A3o"), url)
+
+        val symbols = URLBuilder("http://localhost/x")
+            .apply { QueryParams(q = "50% & a+b").appendTo(this) }
+            .buildString()
+
+        assertTrue(symbols.contains("q=50%25%20%26%20a%2Bb"), symbols)
     }
 
     @Test

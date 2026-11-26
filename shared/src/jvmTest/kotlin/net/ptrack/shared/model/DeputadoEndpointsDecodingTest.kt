@@ -42,6 +42,22 @@ class DeputadoEndpointsDecodingTest {
     }
 
     @Test
+    fun `decodes a detail whose source_url is null — the live record has no AR page (§5-4, §8)`() {
+        // §5.4 declares `source_url` non-null; the live producer publishes null for deputies with
+        // no biography page, so the field decodes tolerantly instead of failing the envelope.
+        val json = """
+            {"data":{"id":"7489","name":"Adriana Rodrigues","party":{"id":"psd","acronym":"PSD"},
+                     "constituency":"Aveiro","legislatura_id":"XVII","source_url":null},
+             "meta":{"attribution":{"source_name":"AR","source_url":"https://parlamento.pt","data_as_of":"t"}}}
+        """.trimIndent()
+
+        val deputado = ContractJson.decodeFromString<Envelope<DeputadoDetailDto>>(json).data.toDomain()
+
+        assertEquals("7489", deputado.id)
+        assertNull(deputado.sourceUrl)
+    }
+
+    @Test
     fun `decodes the vote history example`() {
         val json = """
             {"data":[{"iniciativa_id":"3139","iniciativa_title":"Projeto de Lei n.º 12/XVII",

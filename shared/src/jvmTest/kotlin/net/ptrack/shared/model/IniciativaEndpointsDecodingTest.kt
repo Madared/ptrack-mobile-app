@@ -87,6 +87,29 @@ class IniciativaEndpointsDecodingTest {
     }
 
     @Test
+    fun `detail tolerates a null event descricao — live records omit the prose (§5-7, §8)`() {
+        // The live producer publishes `"descricao": null` for procedural events (Entrada, Anúncio…)
+        // even though §5.7 declares the field non-null: it must decode to `null` and the timeline
+        // omits the line, never a Decoding failure. Producer deviation reported to team-lead.
+        val json = """
+            {"data":{"id":"356468","title":"t","tipo":"Projeto de Lei","estado":"Entrada",
+                      "legislatura_id":"XVII","authors":[],"last_event_date":"2026-10-09",
+                      "source_url":"https://www.parlamento.pt/",
+                      "events":[{"date":"2026-10-09","tipo":"Entrada","descricao":null},
+                                {"date":"2026-10-12","tipo":"Votação na generalidade",
+                                 "descricao":"Aprovado."}],
+                      "votes_summary":null},
+             "meta":{$attribution}}
+        """.trimIndent()
+
+        val detail = ContractJson.decodeFromString<Envelope<IniciativaDetailDto>>(json).data.toDomain()
+
+        assertNull(detail.events[0].descricao)
+        assertEquals("Aprovado.", detail.events[1].descricao)
+        assertNull(detail.votesSummary)
+    }
+
+    @Test
     fun `list item tolerates null or absent optional fields`() {
         val nulled = ContractJson.decodeFromString<IniciativaDto>(
             """{"id":"1","title":"t","tipo":"Projeto de Lei","estado":null,"legislatura_id":"17",

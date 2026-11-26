@@ -17,7 +17,12 @@ data class DeputadoDto(
     @SerialName("legislatura_id") val legislaturaId: String,
 )
 
-/** `GET /api/v1/deputados/{id}` detail (§5.4): the §5.3 fields plus the required `source_url`. */
+/**
+ * `GET /api/v1/deputados/{id}` detail (§5.4): the §5.3 fields plus `source_url`. §5.4 declares
+ * `source_url` non-null, but the live producer publishes `null` for deputies with no AR biography
+ * page, so it is decoded tolerantly (§8: a declared value that arrives absent is never a crash)
+ * — reported to team-lead as a producer deviation.
+ */
 @Serializable
 data class DeputadoDetailDto(
     @SerialName("id") val id: String,
@@ -25,5 +30,5 @@ data class DeputadoDetailDto(
     @SerialName("party") val party: PartidoRefDto? = null,
     @SerialName("constituency") val constituency: String? = null,
     @SerialName("legislatura_id") val legislaturaId: String,
-    @SerialName("source_url") val sourceUrl: String,
+    @SerialName("source_url") val sourceUrl: String? = null,
 )

@@ -28,11 +28,15 @@ data class IniciativaAuthor(
     val partyAcronym: String,
 )
 
-/** An `events[]` entry (§5.7); values are official-record text. */
+/**
+ * An `events[]` entry (§5.7); values are official-record text. [descricao] is `null` when the
+ * record publishes no prose for the event — live data: most procedural events — and consumers
+ * then omit the line (§3.7/§8.19, never an empty row).
+ */
 data class IniciativaEvent(
     val date: String,
     val tipo: String,
-    val descricao: String,
+    val descricao: String?,
 )
 
 /** A `votes_summary` (§5.7), one count per §4 vocabulary value. */

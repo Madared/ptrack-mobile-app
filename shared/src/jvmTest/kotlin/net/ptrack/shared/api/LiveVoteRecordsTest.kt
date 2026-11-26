@@ -26,7 +26,9 @@ class LiveVoteRecordsTest {
     private val live = LiveBackendSession()
 
     /** A live deputado with §5.5 history plus its first §5.5 page (shared across the class). */
-    private val history: Pair<String, List<VotoDeputado>> get() = cachedHistory(live)
+    private val histories: List<Pair<String, List<VotoDeputado>>> get() = cachedHistories(live)
+
+    private val history: Pair<String, List<VotoDeputado>> get() = histories.first()
 
     /** The §5.8 side of the §5.5 head record — the same ballots seen per iniciativa. */
     private fun rollCall(): List<VotoIniciativa> {
@@ -43,6 +45,22 @@ class LiveVoteRecordsTest {
         val values = votes.map { it.vote.value }.toSet()
         assertTrue(VoteValue.entries.containsAll(values), "§4: decoded values stay inside the vocabulary")
         assertTrue(votes.all { it.deputadoId.isNotBlank() && it.voteDate.isNotBlank() }, "§5.8 required fields")
+    }
+
+    /**
+     * What the v0 dev ingestion can prove: across several §5.5 histories the live ballots carry
+     * more than one §4 value, every unmapped AR string arrives as `other` with its raw text, and
+     * nothing ever falls outside the vocabulary. `favorable`/`absent` are not stored in this
+     * dataset (the 142 FR-13 rows hold `other`, `against`, `abstention`), so the full five-value
+     * switch stays covered by the fixtures and `VoteDecodingTest`.
+     */
+    @Test
+    fun `live histories span several §4 values and unmapped ones reach other (§4, FR-13)`() {
+        live.assumeUp()
+        val observed = histories.flatMap { it.second.map { row -> row.vote.value } }.toSet()
+        assertTrue(observed.size >= 2, "§4: the live histories carry $observed")
+        assertTrue(VoteValue.OTHER in observed, "§4: unmapped AR strings land on `other`")
+        assertTrue(VoteValue.entries.containsAll(observed), "§4: nothing outside the vocabulary")
     }
 
     @Test
@@ -107,25 +125,30 @@ class LiveVoteRecordsTest {
     }
 
     private companion object {
-        /** §5.3 pages scanned for a deputy with live ballots. */
+        /** §5.3 pages scanned for deputies with live ballots. */
         const val SCAN_PAGES: Int = 3
-        private var cache: Pair<String, List<VotoDeputado>>? = null
 
-        /** One §5.5 scan for the whole class: §5.3 pages in order until a deputy has ballots. */
-        fun cachedHistory(session: LiveBackendSession): Pair<String, List<VotoDeputado>> {
+        /** §5.5 histories collected for the vocabulary spread — bounded, so the run stays quick. */
+        const val SAMPLES: Int = 4
+        private var cache: List<Pair<String, List<VotoDeputado>>>? = null
+
+        /** One §5.3 walk for the whole class, keeping the first [SAMPLES] deputies with ballots. */
+        fun cachedHistories(session: LiveBackendSession): List<Pair<String, List<VotoDeputado>>> {
             cache?.let { return it }
+            val found = mutableListOf<Pair<String, List<VotoDeputado>>>()
             for (page in 1..SCAN_PAGES) {
                 val deputies = runBlocking { session.api.deputados(QueryParams(page = page, pageSize = 100)) }
                     .let { assertIs<ApiResult.Success<List<Deputado>>>(it, "§5.3 page $page").data }
                 for (deputy in deputies) {
                     val rows = runBlocking { session.api.deputadoVotos(deputy.id, QueryParams(pageSize = 100)) }
                         .let { assertIs<ApiResult.Success<List<VotoDeputado>>>(it, "§5.5 ${deputy.id}") }
-                    if (rows.data.isNotEmpty()) {
-                        return (deputy.id to rows.data).also { cache = it }
-                    }
+                    if (rows.data.isNotEmpty()) found += deputy.id to rows.data
+                    if (found.size >= SAMPLES) return found.also { cache = it }
                 }
             }
-            return error("live dataset has no §5.5 ballots in the first $SCAN_PAGES §5.3 pages")
+            return found.also { cache = it }.ifEmpty {
+                error("live dataset has no §5.5 ballots in the first $SCAN_PAGES §5.3 pages")
+            }
         }
     }
 }

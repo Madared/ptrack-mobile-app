@@ -2,6 +2,7 @@ package net.ptrack.shared.api
 
 import io.ktor.http.ParametersBuilder
 import io.ktor.http.URLBuilder
+import io.ktor.http.encodeURLParameter
 
 /**
  * Query parameters for the list endpoints (`API_CONTRACT.md` §2). Defaults follow the
@@ -28,19 +29,24 @@ data class QueryParams(
      * Appends the request query to [url]: `page`/`page_size` always (contract defaults are
      * explicit), each filter only when non-blank, `q` only when non-blank (§2: an absent or
      * empty `q` is ignored, so the client never sends one).
+     *
+     * Values are percent-encoded by hand into [URLBuilder.encodedParameters]: writing them
+     * through [URLBuilder.parameters] makes Ktor emit `+` for a space, which the server
+     * percent-decodes literally, so every multi-word `q`/`tipo`/`estado` would silently match
+     * nothing (verified against the live backend — contract §2 substring match).
      */
-    fun appendTo(url: URLBuilder) = with(url.parameters) {
+    fun appendTo(url: URLBuilder) = with(url.encodedParameters) {
         append("page", page.toString())
         append("page_size", pageSize.toString())
-        appendIfPresent("legislatura_id", legislaturaId)
-        appendIfPresent("partido_id", partidoId)
-        appendIfPresent("tipo", tipo)
-        appendIfPresent("estado", estado)
-        appendIfPresent("q", q)
+        appendEncoded("legislatura_id", legislaturaId)
+        appendEncoded("partido_id", partidoId)
+        appendEncoded("tipo", tipo)
+        appendEncoded("estado", estado)
+        appendEncoded("q", q)
     }
 
-    private fun ParametersBuilder.appendIfPresent(key: String, value: String?) {
-        if (!value.isNullOrBlank()) append(key, value)
+    private fun ParametersBuilder.appendEncoded(key: String, value: String?) {
+        if (!value.isNullOrBlank()) append(key, value.encodeURLParameter())
     }
 
     companion object {
